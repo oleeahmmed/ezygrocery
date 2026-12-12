@@ -1,0 +1,188 @@
+{% extends 'shop_dashboard/base.html' %}
+
+{% block title %}দোকানের তথ্য{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-6">
+    <h1 class="text-3xl font-bold text-gray-800">দোকানের তথ্য</h1>
+    <p class="text-gray-600 mt-1">আপনার দোকানের বিস্তারিত তথ্য আপডেট করুন</p>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Form -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Basic Information -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">মূল তথ্য</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">দোকানের নাম *</label>
+                        <input type="text" name="name" value="{{ shop.name }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">বিবরণ</label>
+                        <textarea name="description" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ shop.description }}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ব্যবসার ধরন</label>
+                        <input type="text" name="business_type" value="{{ shop.business_type }}" placeholder="যেমন: Grocery Store" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contact Information -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">যোগাযোগের তথ্য</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ফোন নম্বর *</label>
+                        <input type="tel" name="phone" value="{{ shop.phone }}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ইমেইল</label>
+                        <input type="email" name="email" value="{{ shop.email }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ঠিকানা *</label>
+                        <textarea name="address" rows="3" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ shop.address }}</textarea>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">খোলার সময়</label>
+                        <input type="text" name="opening_hours" value="{{ shop.opening_hours }}" placeholder="যেমন: Mon-Sat: 9AM-9PM" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Location -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">দোকানের অবস্থান</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Latitude</label>
+                        <input type="number" name="latitude" id="latitude" value="{{ shop.latitude|default:'' }}" step="0.0000001" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Longitude</label>
+                        <input type="number" name="longitude" id="longitude" value="{{ shop.longitude|default:'' }}" step="0.0000001" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    </div>
+                </div>
+                <button type="button" onclick="getCurrentLocation()" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                    <i class="fas fa-map-marker-alt mr-2"></i>বর্তমান অবস্থান নিন
+                </button>
+            </div>
+            
+            <!-- Images -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">ছবি</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">লোগো</label>
+                        <input type="file" name="logo" accept="image/*" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        {% if shop.logo %}
+                        <p class="text-xs text-gray-500 mt-1">বর্তমান লোগো আছে</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ব্যানার</label>
+                        <input type="file" name="banner" accept="image/*" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        {% if shop.banner %}
+                        <p class="text-xs text-gray-500 mt-1">বর্তমান ব্যানার আছে</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Submit -->
+            <div class="flex gap-3">
+                <button type="submit" class="flex-1 px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 font-medium">
+                    <i class="fas fa-save mr-2"></i>সংরক্ষণ করুন
+                </button>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Current Images -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">বর্তমান ছবি</h2>
+                <div class="space-y-4">
+                    {% if shop.logo %}
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">লোগো</p>
+                        <img src="{{ shop.logo.url }}" alt="Logo" class="w-full rounded-lg">
+                    </div>
+                    {% endif %}
+                    {% if shop.banner %}
+                    <div>
+                        <p class="text-sm text-gray-600 mb-2">ব্যানার</p>
+                        <img src="{{ shop.banner.url }}" alt="Banner" class="w-full rounded-lg">
+                    </div>
+                    {% endif %}
+                    {% if not shop.logo and not shop.banner %}
+                    <p class="text-sm text-gray-500 text-center py-4">কোনো ছবি নেই</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Shop Stats -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">দোকানের পরিসংখ্যান</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">মোট অর্ডার</span>
+                        <span class="font-bold text-gray-800">{{ shop.total_orders }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">মোট পণ্য</span>
+                        <span class="font-bold text-gray-800">{{ shop.total_products }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">মোট বিক্রয়</span>
+                        <span class="font-bold text-gray-800">৳{{ shop.total_sales }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-600">স্ট্যাটাস</span>
+                        <span class="px-2 py-1 text-xs rounded-full {% if shop.is_active %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {% if shop.is_active %}সক্রিয়{% else %}নিষ্ক্রিয়{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Links -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p class="text-sm font-medium text-blue-800 mb-2">দ্রুত লিংক:</p>
+                <div class="space-y-2">
+                    <a href="{% url 'frontend:shop_detail' shop.slug %}" target="_blank" class="block text-sm text-blue-600 hover:text-blue-800">
+                        <i class="fas fa-external-link-alt mr-1"></i>দোকান পেজ দেখুন
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+function getCurrentLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                document.getElementById('latitude').value = position.coords.latitude.toFixed(7);
+                document.getElementById('longitude').value = position.coords.longitude.toFixed(7);
+                alert('অবস্থান সেট হয়েছে!');
+            },
+            function(error) {
+                alert('অবস্থান নিতে ব্যর্থ হয়েছে। অনুগ্রহ করে ব্রাউজার পারমিশন চেক করুন।');
+            }
+        );
+    } else {
+        alert('আপনার ব্রাউজার Geolocation সাপোর্ট করে না।');
+    }
+}
+</script>
+
+{% endblock %}

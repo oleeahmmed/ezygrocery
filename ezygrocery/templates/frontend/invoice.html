@@ -1,0 +1,161 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}ইনভয়েস #{{ order.order_number }} - {{ store_settings.store_name|default:"EzyGrocery" }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+{% include "frontend/includes/invoice_theme.css" %}
+body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inv-page">
+
+    <div class="inv-toolbar print:hidden">
+        <a href="{% url 'frontend:my_orders' %}" class="inv-btn">
+            <i class="fas fa-arrow-left"></i>
+            <span>ফিরে যান</span>
+        </a>
+        <button type="button" onclick="window.print()" class="inv-btn inv-btn-primary">
+            <i class="fas fa-print"></i>
+            <span>প্রিন্ট করুন</span>
+        </button>
+    </div>
+
+    <div id="invoice" class="inv-card">
+        <div class="inv-accent"></div>
+
+        <div class="inv-header">
+            <div>
+                <div class="inv-brand">{{ store_settings.store_name|default:"EzyGrocery" }}</div>
+                <div class="inv-brand-sub">{{ store_settings.address|default:"ঢাকা, বাংলাদেশ" }}</div>
+                <div class="inv-brand-sub">ফোন: {{ store_settings.contact_phone|default:"01XXX-XXXXXX" }}</div>
+            </div>
+            <div class="inv-meta">
+                <div class="inv-meta-label">Tax Invoice</div>
+                <div class="inv-meta-num">#{{ order.order_number }}</div>
+                <div class="inv-meta-date">{{ order.created_at|date:"d M, Y · H:i" }}</div>
+                <div class="inv-status">
+                    {% if order.status == 'pending' %}অপেক্ষমাণ
+                    {% elif order.status == 'processing' %}প্রসেসিং
+                    {% elif order.status == 'shipped' %}পাঠানো হয়েছে
+                    {% elif order.status == 'delivered' %}ডেলিভার হয়েছে
+                    {% elif order.status == 'cancelled' %}বাতিল
+                    {% else %}{{ order.status }}{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="inv-grid">
+            <div class="inv-box">
+                <div class="inv-box-title">ক্রেতার তথ্য</div>
+                <div class="inv-box-name">{{ order.full_name }}</div>
+                <p><i class="fas fa-phone w-4 opacity-60"></i> {{ order.phone }}</p>
+                {% if order.email %}<p><i class="fas fa-envelope w-4 opacity-60"></i> {{ order.email }}</p>{% endif %}
+                <p><i class="fas fa-map-marker-alt w-4 opacity-60"></i> {{ order.address }}</p>
+            </div>
+            <div class="inv-box">
+                <div class="inv-box-title">দোকানের তথ্য</div>
+                <div class="inv-box-name">{{ order.shop.name }}</div>
+                <p><i class="fas fa-phone w-4 opacity-60"></i> {{ order.shop.phone }}</p>
+                <p><i class="fas fa-map-marker-alt w-4 opacity-60"></i> {{ order.shop.address }}</p>
+                <p><i class="fas fa-map-pin w-4 opacity-60"></i> {{ order.shop.moholla.name }}</p>
+            </div>
+        </div>
+
+        <div class="inv-chips">
+            <div class="inv-chip"><span class="inv-chip-label">পেমেন্ট · </span>{{ order.get_payment_method_display|default:order.payment_method }}</div>
+            {% if order.delivery_distance %}
+            <div class="inv-chip"><span class="inv-chip-label">দূরত্ব · </span>{{ order.delivery_distance }} km</div>
+            {% endif %}
+            {% if order.total_weight_kg %}
+            <div class="inv-chip"><span class="inv-chip-label">ওজন · </span>{{ order.total_weight_kg }} kg</div>
+            {% endif %}
+        </div>
+
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>পণ্য</th>
+                        <th class="qty">পরিমাণ</th>
+                        <th class="num">মূল্য</th>
+                        <th class="num">মোট</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td class="product">
+                            <div class="inv-product-cell">
+                                {% if item.shop_product.master_product.image %}
+                                <img src="{{ item.shop_product.master_product.image.url }}" alt="" class="inv-product-thumb">
+                                {% else %}
+                                <div class="inv-product-thumb flex items-center justify-center"><i class="fas fa-box text-gray-400 text-sm"></i></div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ item.shop_product.master_product.name }}</div>
+                                    <div class="sku">SKU: {{ item.shop_product.shop_sku }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="qty">{{ item.quantity }}</td>
+                        <td class="num">৳{{ item.price }}</td>
+                        <td class="num"><strong>৳{{ item.subtotal }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="inv-footer-row">
+            <div class="inv-summary">
+                <div class="inv-summary-row">
+                    <span>সাবটোটাল</span>
+                    <strong>৳{{ order.get_items_total }}</strong>
+                </div>
+                {% if order.delivery_distance %}
+                <div class="inv-summary-row sub">
+                    <span>দূরত্ব ({{ order.delivery_distance }} km{% if order.distance_slab_name %} · {{ order.distance_slab_name }}{% endif %})</span>
+                    <strong>৳{{ order.distance_charge }}</strong>
+                </div>
+                {% endif %}
+                <div class="inv-summary-row sub">
+                    <span>ওজন ({{ order.total_weight_kg|default:"—" }} kg{% if order.weight_slab_name %} · {{ order.weight_slab_name }}{% endif %})</span>
+                    <strong>৳{{ order.weight_charge }}</strong>
+                </div>
+                <div class="inv-summary-row">
+                    <span>মোট ডেলিভারি চার্জ</span>
+                    <strong>৳{{ order.delivery_charge }}</strong>
+                </div>
+                {% if order.additional_charge and order.additional_charge > 0 %}
+                <div class="inv-summary-row">
+                    <span>অতিরিক্ত চার্জ</span>
+                    <strong>৳{{ order.additional_charge }}</strong>
+                </div>
+                {% endif %}
+                <div class="inv-summary-total">
+                    <span>সর্বমোট</span>
+                    <span>৳{{ order.total_amount }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if order.special_instructions %}
+        <div class="inv-note">
+            <div class="inv-note-title">বিশেষ নির্দেশনা</div>
+            {{ order.special_instructions }}
+        </div>
+        {% endif %}
+
+        <div class="inv-bottom">
+            <p class="thanks">আমাদের সাথে কেনাকাটা করার জন্য ধন্যবাদ</p>
+            <p>যোগাযোগ: {{ store_settings.contact_phone|default:"01XXX-XXXXXX" }}</p>
+            <p>কম্পিউটার-জেনারেটেড ইনভয়েস — স্বাক্ষরের প্রয়োজন নেই।</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

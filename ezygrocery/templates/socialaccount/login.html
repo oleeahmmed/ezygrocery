@@ -1,0 +1,29 @@
+{% extends "account/base.html" %}
+{% load i18n %}
+
+{% block head_title %}সোশ্যাল লগইন{% endblock %}
+
+{% block inner_content %}
+<div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+    <div class="bg-gradient-to-r from-primary-500 to-emerald-500 p-6 text-white text-center">
+        <div class="w-16 h-16 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
+            <i class="fas fa-share-alt text-3xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold">সোশ্যাল লগইন</h1>
+    </div>
+    
+    <div class="p-6 text-center">
+        <p class="text-gray-600 mb-6">
+            আপনি {{ provider.name }} দিয়ে লগইন করতে যাচ্ছেন।
+        </p>
+        
+        <form method="POST" action="{% url 'socialaccount_login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="provider" value="{{ provider.id }}">
+            <button type="submit" class="w-full py-3 bg-gradient-to-r from-primary-500 to-emerald-500 hover:from-primary-600 hover:to-emerald-600 text-white rounded-xl font-bold transition shadow-lg shadow-primary-500/30">
+                {{ provider.name }} দিয়ে চালিয়ে যান
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/bin/python manage.py check:*)",
+      "Bash(.venv/bin/python manage.py test:*)",
+      "Bash(.venv/bin/python manage.py makemigrations:*)",
+      "Bash(.venv/bin/python manage.py showmigrations:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n:*)",
+      "Bash(wc:*)"
+    ],
+    "deny": [
+      "Read(./db.sqlite3)",
+      "Read(./stderr.log)",
+      "Read(./logs/**)",
+      "Read(./staticfiles/**)",
+      "Read(./media/**)",
+      "Read(./.venv/**)",
+      "Read(./ui/**)",
+      "Read(./tmp/**)",
+      "Read(./cgi-bin/**)",
+      "Read(./demoimport_complete.py)",
+      "Read(./ezygrocery/templates/frontend/*_old*.html)",
+      "Read(./ezygrocery/templates/frontend/*_backup*.html)",
+      "Read(./**/__pycache__/**)"
+    ]
+  },
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "20000",
+    "DJANGO_DEBUG": "1"
+  }
+}

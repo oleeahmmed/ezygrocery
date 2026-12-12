@@ -1,0 +1,697 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}হোম - {{ store_settings.store_name|default:"EzyGrocery" }}{% endblock %}
+
+{% block hero %}
+<!-- Premium Hero Section with Background -->
+<div class="w-full relative overflow-hidden">
+    <!-- Background Pattern & Gradient -->
+    <div class="absolute inset-0 bg-gradient-to-br from-primary-600 via-primary-500 to-emerald-500"></div>
+    <div class="absolute inset-0 opacity-10" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cg fill=&quot;%23ffffff&quot; fill-opacity=&quot;1&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot;/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    
+    <!-- Decorative Elements -->
+    <div class="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-10 right-10 w-40 h-40 bg-emerald-400/20 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/2 left-1/4 w-20 h-20 bg-yellow-400/10 rounded-full blur-2xl"></div>
+    
+    <!-- Content -->
+    <div class="relative max-w-screen-2xl mx-auto px-4 py-8 md:py-10">
+        <!-- Hero Header -->
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white text-sm px-4 py-2 rounded-full mb-4">
+                <i class="fas fa-sparkles"></i>
+                <span>আপনার কাছের দোকান থেকে কিনুন</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">
+                <span class="inline-block">🛒</span> এলাকা ও দোকান খুঁজুন
+            </h1>
+            <p class="text-white/80 text-sm md:text-base max-w-xl mx-auto">
+                {{ mohollas.count }}+ এলাকায় {{ shops.count }}+ দোকান থেকে তাজা পণ্য, দ্রুত ডেলিভারি
+            </p>
+        </div>
+
+        <!-- Stats Pills -->
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+            <div class="flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white px-4 py-2 rounded-full">
+                <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-map-marker-alt text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-lg font-bold">{{ mohollas.count }}</p>
+                    <p class="text-[10px] opacity-80">এলাকা</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white px-4 py-2 rounded-full">
+                <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-store text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-lg font-bold">{{ shops.count }}</p>
+                    <p class="text-[10px] opacity-80">দোকান</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white px-4 py-2 rounded-full">
+                <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-box text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-lg font-bold">{{ featured_products.count }}+</p>
+                    <p class="text-[10px] opacity-80">পণ্য</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-white/20 backdrop-blur-sm text-white px-4 py-2 rounded-full">
+                <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-truck text-sm"></i>
+                </div>
+                <div>
+                    <p class="text-lg font-bold">১ ঘণ্টা</p>
+                    <p class="text-[10px] opacity-80">ডেলিভারি</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter Card -->
+        <div class="bg-white rounded-2xl shadow-2xl shadow-black/10 p-5 mb-6">
+            <div class="flex flex-col md:flex-row gap-3">
+                <!-- Search Input -->
+                <div class="flex-1 relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="location-search" placeholder="এলাকা বা দোকান খুঁজুন..." 
+                           value="{{ search_query|default:'' }}"
+                           class="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-100 transition"
+                           onkeyup="filterLocations(this.value)"
+                           onkeypress="if(event.key === 'Enter' && this.value.trim()) { window.location.href = '?q=' + encodeURIComponent(this.value.trim()); }">
+                </div>
+                
+                <!-- GPS Location Button -->
+                <button onclick="detectMyLocation()" id="gps-btn" class="flex items-center gap-2 px-4 py-3.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-medium transition">
+                    <i class="fas fa-location-arrow"></i>
+                    <span class="hidden sm:inline">আমার অবস্থান</span>
+                </button>
+                
+                <!-- Filter Tabs -->
+                <div class="flex bg-gray-100 rounded-xl p-1">
+                    <button onclick="showTab('all')" id="tab-all" class="flex-1 md:px-6 py-2.5 rounded-lg text-sm font-medium transition tab-btn active">
+                        <i class="fas fa-th-large mr-1.5"></i>সব
+                    </button>
+                    <button onclick="showTab('moholla')" id="tab-moholla" class="flex-1 md:px-6 py-2.5 rounded-lg text-sm font-medium transition tab-btn">
+                        <i class="fas fa-map-marker-alt mr-1.5"></i>এলাকা
+                    </button>
+                    <button onclick="showTab('shop')" id="tab-shop" class="flex-1 md:px-6 py-2.5 rounded-lg text-sm font-medium transition tab-btn">
+                        <i class="fas fa-store mr-1.5"></i>দোকান
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Popular Searches -->
+            {% if popular_searches %}
+            <div class="mt-4 pt-4 border-t border-gray-100">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs text-gray-500 flex items-center gap-1">
+                        <i class="fas fa-fire text-orange-500"></i>জনপ্রিয় সার্চ:
+                    </span>
+                    {% for search in popular_searches %}
+                    <a href="?q={{ search.query }}" class="inline-flex items-center gap-1 px-3 py-1 bg-gray-100 hover:bg-primary-50 hover:text-primary-600 text-gray-600 rounded-full text-xs transition">
+                        <i class="fas fa-search text-[10px]"></i>{{ search.query }}
+                        <span class="text-[10px] text-gray-400">({{ search.count }})</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Mohollas Section -->
+        <div id="moholla-section" class="mb-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-map-marker-alt text-white text-xs"></i>
+                    </span>
+                    এলাকা সমূহ
+                </h3>
+                <button onclick="toggleMohollaExpand()" class="text-xs text-white/80 hover:text-white font-medium">
+                    <span id="moholla-toggle-text">সব দেখুন</span> <i class="fas fa-chevron-down text-[10px] ml-1" id="moholla-toggle-icon"></i>
+                </button>
+            </div>
+            <div id="moholla-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 overflow-hidden max-h-[180px] transition-all duration-300">
+                {% for moholla in mohollas %}
+                <a href="{% url 'frontend:area' moholla.slug %}" 
+                   class="moholla-card group bg-white/95 backdrop-blur-sm rounded-xl border border-white/50 p-3 hover:bg-white hover:shadow-lg hover:scale-[1.02] transition-all {% if selected_moholla == moholla.slug %}bg-white ring-2 ring-yellow-400 shadow-lg{% endif %}"
+                   data-name="{{ moholla.name|lower }}">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-md {% if selected_moholla == moholla.slug %}from-yellow-400 to-orange-500{% endif %}">
+                            <i class="fas fa-map-pin text-white"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold text-gray-800 text-sm truncate">{{ moholla.name }}</p>
+                            <p class="text-[11px] text-gray-500">{{ moholla.shops.count }} দোকান</p>
+                        </div>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="col-span-full text-center py-8 text-white/60">
+                    <i class="fas fa-map-marker-alt text-3xl mb-2"></i>
+                    <p class="text-sm">কোনো এলাকা পাওয়া যায়নি</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Shops Section -->
+        <div id="shop-section">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-store text-white text-xs"></i>
+                    </span>
+                    দোকান সমূহ
+                    {% if selected_moholla %}<span class="text-xs font-normal text-white/70 ml-2">({{ selected_moholla }} এলাকায়)</span>{% endif %}
+                </h3>
+                <button onclick="toggleShopExpand()" class="text-xs text-white/80 hover:text-white font-medium">
+                    <span id="shop-toggle-text">সব দেখুন</span> <i class="fas fa-chevron-down text-[10px] ml-1" id="shop-toggle-icon"></i>
+                </button>
+            </div>
+            <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 overflow-hidden max-h-[200px] transition-all duration-300">
+                {% for shop in shops %}
+                <a href="{% url 'frontend:shop_detail' shop.slug %}" 
+                   class="shop-card group bg-white/95 backdrop-blur-sm rounded-xl border border-white/50 p-4 hover:bg-white hover:shadow-lg hover:scale-[1.02] transition-all"
+                   data-name="{{ shop.name|lower }}" data-moholla="{{ shop.moholla.name|lower }}">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                            {% if shop.logo %}
+                            <img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="fas fa-store text-gray-400 text-lg"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-semibold text-gray-800 text-sm truncate">{{ shop.name }}</p>
+                            <p class="text-[11px] text-gray-500 flex items-center gap-1">
+                                <i class="fas fa-map-marker-alt text-primary-500"></i>{{ shop.moholla.name }}
+                            </p>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="text-[10px] bg-primary-100 text-primary-700 px-2 py-0.5 rounded-full font-medium">{{ shop.total_products }} পণ্য</span>
+                                {% if shop.is_verified %}
+                                <span class="text-[10px] bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full"><i class="fas fa-check-circle mr-0.5"></i>যাচাইকৃত</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right text-gray-300 group-hover:text-primary-500 transition"></i>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="col-span-full text-center py-8 text-white/60">
+                    <i class="fas fa-store text-3xl mb-2"></i>
+                    <p class="text-sm">কোনো দোকান পাওয়া যায়নি</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- No Results Message -->
+        <div id="no-results" class="hidden text-center py-8 bg-white/90 backdrop-blur-sm rounded-xl">
+            <i class="fas fa-search text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500">কোনো ফলাফল পাওয়া যায়নি</p>
+            <button onclick="clearSearch()" class="mt-3 text-sm text-primary-600 hover:text-primary-700 font-medium">
+                <i class="fas fa-times mr-1"></i>সার্চ মুছুন
+            </button>
+        </div>
+    </div>
+    
+    <!-- Bottom Wave -->
+    <div class="absolute bottom-0 left-0 right-0">
+        <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full">
+            <path d="M0 60V30C240 10 480 0 720 10C960 20 1200 40 1440 30V60H0Z" fill="#f9fafb"/>
+        </svg>
+    </div>
+</div>
+
+<style>
+    .tab-btn { color: #6b7280; }
+    .tab-btn.active { background: white; color: #16a34a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .tab-btn:hover:not(.active) { color: #374151; }
+</style>
+
+<script>
+    // Tab switching
+    function showTab(tab) {
+        const mohollaSection = document.getElementById('moholla-section');
+        const shopSection = document.getElementById('shop-section');
+        const tabs = document.querySelectorAll('.tab-btn');
+        
+        tabs.forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        
+        if (tab === 'all') {
+            mohollaSection.classList.remove('hidden');
+            shopSection.classList.remove('hidden');
+        } else if (tab === 'moholla') {
+            mohollaSection.classList.remove('hidden');
+            shopSection.classList.add('hidden');
+        } else {
+            mohollaSection.classList.add('hidden');
+            shopSection.classList.remove('hidden');
+        }
+    }
+    
+    // Search/Filter
+    function filterLocations(query) {
+        query = query.toLowerCase().trim();
+        
+        // If Enter key pressed, submit search
+        if (event && event.key === 'Enter' && query) {
+            window.location.href = '?q=' + encodeURIComponent(query);
+            return;
+        }
+        
+        const mohollaCards = document.querySelectorAll('.moholla-card');
+        const shopCards = document.querySelectorAll('.shop-card');
+        const noResults = document.getElementById('no-results');
+        let hasResults = false;
+        
+        mohollaCards.forEach(card => {
+            const name = card.dataset.name;
+            if (name.includes(query)) {
+                card.classList.remove('hidden');
+                hasResults = true;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+        
+        shopCards.forEach(card => {
+            const name = card.dataset.name;
+            const moholla = card.dataset.moholla;
+            if (name.includes(query) || moholla.includes(query)) {
+                card.classList.remove('hidden');
+                hasResults = true;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+        
+        if (query && !hasResults) {
+            noResults.classList.remove('hidden');
+        } else {
+            noResults.classList.add('hidden');
+        }
+    }
+    
+    function clearSearch() {
+        document.getElementById('location-search').value = '';
+        filterLocations('');
+    }
+    
+    // GPS Location Detection (Optimized)
+    async function detectMyLocation() {
+        const btn = document.getElementById('gps-btn');
+        const originalHTML = btn.innerHTML;
+        
+        // Check if geolocation is supported
+        if (!navigator.geolocation) {
+            showToast('আপনার ব্রাউজার GPS সাপোর্ট করে না', 'error');
+            return;
+        }
+        
+        // Show loading state
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span class="hidden sm:inline ml-2">খুঁজছি...</span>';
+        
+        // Set timeout for the entire operation
+        const timeoutId = setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+            showToast('সময় শেষ। আবার চেষ্টা করুন', 'error');
+        }, 15000); // 15 seconds total timeout
+        
+        try {
+            // Get user's position with optimized settings
+            const position = await new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: false,  // Faster but less accurate
+                    timeout: 8000,              // 8 seconds for GPS
+                    maximumAge: 30000           // Accept cached location up to 30 seconds old
+                });
+            });
+            
+            const { latitude, longitude } = position.coords;
+            
+            // Send to server to find nearest moholla with timeout
+            const controller = new AbortController();
+            const fetchTimeout = setTimeout(() => controller.abort(), 5000); // 5 seconds for server
+            
+            const response = await fetch('{% url "frontend:detect_location" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ latitude, longitude }),
+                signal: controller.signal
+            });
+            
+            clearTimeout(fetchTimeout);
+            clearTimeout(timeoutId);
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast(data.message + ' (' + data.distance + ' km)', 'success');
+                // Redirect to detected moholla
+                setTimeout(() => {
+                    window.location.href = '?moholla=' + data.moholla_slug;
+                }, 1500);
+            } else {
+                showToast(data.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        } catch (error) {
+            clearTimeout(timeoutId);
+            
+            if (error.name === 'AbortError') {
+                showToast('সার্ভার সাড়া দিচ্ছে না। আবার চেষ্টা করুন', 'error');
+            } else if (error.code === 1) {
+                showToast('অবস্থান অ্যাক্সেস অনুমতি দিন', 'error');
+            } else if (error.code === 2) {
+                showToast('অবস্থান খুঁজে পাওয়া যায়নি। ম্যানুয়ালি এলাকা বেছে নিন', 'error');
+            } else if (error.code === 3) {
+                showToast('GPS সময় শেষ। ম্যানুয়ালি এলাকা বেছে নিন', 'error');
+            } else {
+                showToast('কিছু সমস্যা হয়েছে। ম্যানুয়ালি এলাকা বেছে নিন', 'error');
+            }
+            
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        }
+    }
+    
+    // Expand/Collapse Mohollas
+    let mohollaExpanded = false;
+    function toggleMohollaExpand() {
+        const grid = document.getElementById('moholla-grid');
+        const text = document.getElementById('moholla-toggle-text');
+        const icon = document.getElementById('moholla-toggle-icon');
+        
+        if (mohollaExpanded) {
+            grid.style.maxHeight = '180px';
+            text.textContent = 'সব দেখুন';
+            icon.classList.remove('fa-chevron-up');
+            icon.classList.add('fa-chevron-down');
+        } else {
+            grid.style.maxHeight = '1000px';
+            text.textContent = 'কম দেখুন';
+            icon.classList.remove('fa-chevron-down');
+            icon.classList.add('fa-chevron-up');
+        }
+        mohollaExpanded = !mohollaExpanded;
+    }
+    
+    // Expand/Collapse Shops
+    let shopExpanded = false;
+    function toggleShopExpand() {
+        const grid = document.getElementById('shop-grid');
+        const text = document.getElementById('shop-toggle-text');
+        const icon = document.getElementById('shop-toggle-icon');
+        
+        if (shopExpanded) {
+            grid.style.maxHeight = '200px';
+            text.textContent = 'সব দেখুন';
+            icon.classList.remove('fa-chevron-up');
+            icon.classList.add('fa-chevron-down');
+        } else {
+            grid.style.maxHeight = '2000px';
+            text.textContent = 'কম দেখুন';
+            icon.classList.remove('fa-chevron-down');
+            icon.classList.add('fa-chevron-up');
+        }
+        shopExpanded = !shopExpanded;
+    }
+    
+    // Auto-detect location on page load (optional)
+    window.addEventListener('DOMContentLoaded', function() {
+        // Check if user has already set a location
+        const hasDefaultMoholla = '{{ default_moholla }}';
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasMohollaParam = urlParams.has('moholla');
+        
+        // Only auto-detect if no default and no URL param
+        // Uncomment below to enable auto-detection
+        // if (!hasDefaultMoholla && !hasMohollaParam) {
+        //     detectMyLocation();
+        // }
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+{% if sliders %}
+<section class="bg-gradient-to-r from-primary-500 to-primary-600 rounded-2xl overflow-hidden mb-6">
+    <div class="flex flex-col md:flex-row items-center">
+        <div class="flex-1 p-8 md:p-10">
+            <span class="inline-block bg-white/20 text-white text-sm px-4 py-1 rounded-full mb-4">
+                <i class="fas fa-bolt mr-1"></i> সেরা অফার
+            </span>
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">{{ sliders.0.title|default:"তাজা পণ্য, সেরা দাম" }}</h1>
+            <p class="text-white/80 mb-6">{{ sliders.0.subtitle|default:"আপনার কাছের দোকান থেকে দ্রুত ডেলিভারি" }}</p>
+            <a href="#products" class="inline-flex items-center gap-2 bg-white text-primary-600 px-6 py-3 rounded-full font-bold hover:bg-gray-100 transition">
+                <i class="fas fa-shopping-bag"></i> কেনাকাটা করুন
+            </a>
+        </div>
+        {% if sliders.0.image %}
+        <div class="w-full md:w-1/3 p-6">
+            <img src="{{ sliders.0.image.url }}" alt="" class="w-full">
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<!-- Stats -->
+<section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center gap-4">
+        <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-store text-primary-600 text-xl"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-gray-800">{{ shops.count }}</p>
+            <p class="text-sm text-gray-500">দোকান</p>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center gap-4">
+        <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-box text-blue-600 text-xl"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-gray-800">{{ featured_products.count }}+</p>
+            <p class="text-sm text-gray-500">পণ্য</p>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center gap-4">
+        <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-map-marker-alt text-purple-600 text-xl"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-gray-800">{{ mohollas.count }}</p>
+            <p class="text-sm text-gray-500">এলাকা</p>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center gap-4">
+        <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+            <i class="fas fa-truck text-orange-600 text-xl"></i>
+        </div>
+        <div>
+            <p class="text-2xl font-bold text-gray-800">১ ঘণ্টা</p>
+            <p class="text-sm text-gray-500">ডেলিভারি</p>
+        </div>
+    </div>
+</section>
+
+<!-- Categories -->
+<section class="mb-6">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-800">ক্যাটাগরি</h2>
+    </div>
+    <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
+        {% for category in parent_categories %}
+        <a href="{% url 'frontend:home' %}?category={{ category.slug }}" 
+           class="bg-white rounded-xl p-3 border border-gray-200 text-center hover:border-primary-500 hover:shadow-md transition group {% if selected_category == category.slug %}border-primary-500 bg-primary-50{% endif %}">
+            <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-gray-100 group-hover:bg-primary-100 flex items-center justify-center transition {% if selected_category == category.slug %}bg-primary-100{% endif %}">
+                {% if category.icon %}
+                <i class="fas {{ category.icon }} text-lg text-gray-500 group-hover:text-primary-600 {% if selected_category == category.slug %}text-primary-600{% endif %}"></i>
+                {% else %}
+                <span class="text-xl">📦</span>
+                {% endif %}
+            </div>
+            <p class="text-xs font-medium text-gray-700 truncate">{{ category.name }}</p>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Products -->
+<section id="products" class="mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-800">
+            {% if selected_category %}{{ selected_category }}{% else %}জনপ্রিয় পণ্য{% endif %}
+        </h2>
+        <span class="text-sm text-gray-500">{{ featured_products.count }}টি পণ্য</span>
+    </div>
+    
+    {% if featured_products %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {% for item in featured_products %}
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all group">
+            <a href="{% url 'frontend:product_detail' item.shop.slug item.master_product.slug %}">
+                <div class="relative aspect-square bg-gray-50">
+                    {% if item.master_product.image %}
+                    <img src="{{ item.master_product.image.url }}" alt="{{ item.master_product.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                    <div class="w-full h-full flex items-center justify-center text-gray-300">
+                        <i class="fas fa-image text-4xl"></i>
+                    </div>
+                    {% endif %}
+                    {% if item.discount_percentage > 0 %}
+                    <span class="absolute top-2 left-2 bg-primary-500 text-white text-xs px-2 py-1 rounded-full font-bold">{{ item.discount_percentage|floatformat:0 }}%</span>
+                    {% endif %}
+                </div>
+                <div class="p-3">
+                    <p class="text-[10px] text-primary-600 mb-1 truncate"><i class="fas fa-store mr-1"></i>{{ item.shop.name }}</p>
+                    <h3 class="text-sm font-medium text-gray-800 line-clamp-2 mb-2 h-10 group-hover:text-primary-600">{{ item.master_product.name }}</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="text-primary-600 font-bold">৳{{ item.final_price }}</span>
+                        {% if item.is_on_sale %}<span class="text-xs text-gray-400 line-through">৳{{ item.selling_price }}</span>{% endif %}
+                    </div>
+                </div>
+            </a>
+            <div class="px-3 pb-3">
+                <button onclick="addToCart({{ item.id }})" class="w-full py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-xs font-medium transition">
+                    <i class="fas fa-cart-plus mr-1"></i> কার্টে যোগ করুন
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-16 bg-white rounded-xl border border-gray-200">
+        <i class="fas fa-box-open text-5xl text-gray-200 mb-4"></i>
+        <p class="text-gray-500">কোনো পণ্য পাওয়া যায়নি</p>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Shops -->
+<section class="mb-8">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-800">জনপ্রিয় দোকান</h2>
+        <span class="text-sm text-gray-500">{{ shops.count }}টি</span>
+    </div>
+    
+    {% if shops %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for shop in shops|slice:":6" %}
+        <a href="{% url 'frontend:shop_detail' shop.slug %}" class="bg-white rounded-xl border border-gray-200 p-4 hover:shadow-lg hover:-translate-y-1 transition-all group">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden">
+                    {% if shop.logo %}
+                    <img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                    <i class="fas fa-store text-xl text-gray-400"></i>
+                    {% endif %}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-gray-800 truncate group-hover:text-primary-600">{{ shop.name }}</h3>
+                    <p class="text-sm text-gray-500"><i class="fas fa-map-marker-alt mr-1 text-primary-500"></i>{{ shop.moholla.name }}</p>
+                    <p class="text-xs text-primary-600 mt-1">{{ shop.total_products }} পণ্য</p>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+
+<!-- Features -->
+<section class="bg-primary-500 rounded-2xl p-8 text-white">
+    <h2 class="text-xl font-bold text-center mb-6">কেন আমাদের বেছে নেবেন?</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="text-center">
+            <div class="w-14 h-14 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
+                <i class="fas fa-store text-2xl"></i>
+            </div>
+            <h3 class="font-bold mb-1">কাছের দোকান</h3>
+            <p class="text-sm text-white/70">বিশ্বস্ত দোকান থেকে কিনুন</p>
+        </div>
+        <div class="text-center">
+            <div class="w-14 h-14 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
+                <i class="fas fa-truck text-2xl"></i>
+            </div>
+            <h3 class="font-bold mb-1">দ্রুত ডেলিভারি</h3>
+            <p class="text-sm text-white/70">১ ঘণ্টায় ডেলিভারি</p>
+        </div>
+        <div class="text-center">
+            <div class="w-14 h-14 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
+                <i class="fas fa-hand-holding-usd text-2xl"></i>
+            </div>
+            <h3 class="font-bold mb-1">সেরা দাম</h3>
+            <p class="text-sm text-white/70">বাজার দরে পণ্য</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add to Cart Function
+    async function addToCart(productId) {
+        try {
+            const response = await fetch('{% url "frontend:add_to_cart" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ product_id: productId, quantity: 1 })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Update cart count
+                const cartCount = document.getElementById('cart-count');
+                if (cartCount) {
+                    cartCount.textContent = data.cart_count;
+                    cartCount.classList.remove('hidden');
+                }
+                
+                // Show success toast
+                showToast(data.message, 'success');
+            } else {
+                showToast(data.message, 'error');
+            }
+        } catch (error) {
+            showToast('কিছু সমস্যা হয়েছে', 'error');
+        }
+    }
+    
+    // Toast notification
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-4 right-4 px-5 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2 text-sm font-medium transition-all transform translate-y-20 opacity-0 ${type === 'success' ? 'bg-primary-500 text-white' : 'bg-red-500 text-white'}`;
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>${message}`;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.remove('translate-y-20', 'opacity-0');
+        }, 100);
+        
+        setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

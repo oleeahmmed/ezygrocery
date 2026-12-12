@@ -1,0 +1,859 @@
+{% extends 'frontend/base.html' %}
+{% load static %}
+
+{% block title %}চেকআউট - EzyGrocery{% endblock %}
+
+{% block hero %}
+<!-- Checkout Hero Section -->
+<div class="w-full relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-primary-600 via-primary-500 to-emerald-500"></div>
+    <div class="absolute inset-0 opacity-10" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cg fill=&quot;%23ffffff&quot; fill-opacity=&quot;1&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot;/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+    
+    <div class="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-10 right-10 w-40 h-40 bg-emerald-400/20 rounded-full blur-3xl"></div>
+    
+    <div class="relative max-w-screen-2xl mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <nav class="flex items-center gap-2 text-white/70 text-sm mb-6">
+            <a href="{% url 'frontend:home' %}" class="hover:text-white transition"><i class="fas fa-home"></i></a>
+            <i class="fas fa-chevron-right text-[10px]"></i>
+            <a href="{% url 'frontend:cart' %}" class="hover:text-white transition">কার্ট</a>
+            <i class="fas fa-chevron-right text-[10px]"></i>
+            <span class="text-white">চেকআউট</span>
+        </nav>
+
+        <!-- Progress Steps -->
+        <div class="flex items-center justify-center gap-4 mb-6">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-white/30 rounded-full flex items-center justify-center">
+                    <i class="fas fa-check text-white"></i>
+                </div>
+                <span class="text-white/70 font-medium hidden sm:inline">কার্ট</span>
+            </div>
+            <div class="w-16 h-1 bg-white rounded-full"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg">
+                    <i class="fas fa-credit-card text-primary-600"></i>
+                </div>
+                <span class="text-white font-medium hidden sm:inline">চেকআউট</span>
+            </div>
+            <div class="w-16 h-1 bg-white/30 rounded-full"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-white/30 rounded-full flex items-center justify-center">
+                    <i class="fas fa-check text-white/70"></i>
+                </div>
+                <span class="text-white/70 font-medium hidden sm:inline">সম্পন্ন</span>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">
+                <i class="fas fa-credit-card mr-3"></i>চেকআউট
+            </h1>
+            <p class="text-white/80">আপনার অর্ডার সম্পন্ন করুন</p>
+        </div>
+    </div>
+    
+    <div class="absolute bottom-0 left-0 right-0">
+        <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full">
+            <path d="M0 60V30C240 10 480 0 720 10C960 20 1200 40 1440 30V60H0Z" fill="#f9fafb"/>
+        </svg>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if cart_items %}
+<form method="POST" id="checkout-form">
+    {% csrf_token %}
+    <!-- Hidden location fields -->
+    <input type="hidden" name="customer_latitude" id="customer_latitude">
+    <input type="hidden" name="customer_longitude" id="customer_longitude">
+    
+    <div class="flex flex-col lg:flex-row gap-6">
+        <!-- Checkout Form -->
+        <div class="flex-1 space-y-6">
+            <!-- Delivery Information -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-50 to-white px-6 py-4 border-b border-gray-100">
+                    <h2 class="font-bold text-lg text-gray-800 flex items-center gap-2">
+                        <span class="w-8 h-8 bg-primary-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-map-marker-alt text-primary-600 text-sm"></i>
+                        </span>
+                        ডেলিভারি তথ্য
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <!-- Location Button -->
+                    <div class="mb-4 p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-700 mb-1">আপনার অবস্থান শেয়ার করুন</p>
+                                <p class="text-xs text-gray-500" id="location-status">সঠিক ডেলিভারি চার্জ ও দূরত্ব জানতে</p>
+                            </div>
+                            <button type="button" id="open-location-btn"
+                                    class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition flex items-center gap-2">
+                                <i class="fas fa-map-marker-alt"></i> অবস্থান দিন
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">পুরো নাম *</label>
+                            <input type="text" name="full_name" required value="{{ user.get_full_name }}"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition"
+                                   placeholder="আপনার নাম">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ফোন নম্বর *</label>
+                            <input type="tel" name="phone" required value="{% if user.is_authenticated %}{{ user.username }}{% endif %}"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition"
+                                   placeholder="01XXXXXXXXX">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ইমেইল</label>
+                            <input type="email" name="email" value="{{ user.email }}"
+                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition"
+                                   placeholder="email@example.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">এলাকা *</label>
+                            <select name="moholla" required
+                                    class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition">
+                                <option value="">এলাকা নির্বাচন করুন</option>
+                                {% for moholla in mohollas %}
+                                <option value="{{ moholla.id }}">{{ moholla.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">সম্পূর্ণ ঠিকানা *</label>
+                            <textarea name="address" required rows="3"
+                                      class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition resize-none"
+                                      placeholder="বাড়ি নং, রাস্তা, এলাকা..."></textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">বিশেষ নির্দেশনা (ঐচ্ছিক)</label>
+                            <textarea name="special_instructions" rows="2"
+                                      class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition resize-none"
+                                      placeholder="ডেলিভারি সম্পর্কে কোনো বিশেষ নির্দেশনা..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-50 to-white px-6 py-4 border-b border-gray-100">
+                    <h2 class="font-bold text-lg text-gray-800 flex items-center gap-2">
+                        <span class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-wallet text-emerald-600 text-sm"></i>
+                        </span>
+                        পেমেন্ট মেথড
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Cash on Delivery -->
+                        <label class="payment-option relative cursor-pointer">
+                            <input type="radio" name="payment_method" value="cod" checked class="sr-only peer">
+                            <div class="p-4 border-2 border-gray-200 rounded-xl peer-checked:border-primary-500 peer-checked:bg-primary-50 transition-all">
+                                <div class="flex flex-col items-center text-center">
+                                    <div class="w-12 h-12 bg-gray-100 peer-checked:bg-primary-100 rounded-xl flex items-center justify-center mb-3">
+                                        <i class="fas fa-money-bill-wave text-xl text-gray-500 peer-checked:text-primary-600"></i>
+                                    </div>
+                                    <p class="font-semibold text-gray-800">ক্যাশ অন ডেলিভারি</p>
+                                    <p class="text-xs text-gray-500 mt-1">পণ্য পেয়ে পেমেন্ট</p>
+                                </div>
+                            </div>
+                            <div class="absolute top-3 right-3 w-5 h-5 bg-primary-500 rounded-full items-center justify-center hidden peer-checked:flex">
+                                <i class="fas fa-check text-white text-xs"></i>
+                            </div>
+                        </label>
+                        
+                        <!-- bKash -->
+                        <label class="payment-option relative cursor-pointer">
+                            <input type="radio" name="payment_method" value="bkash" class="sr-only peer">
+                            <div class="p-4 border-2 border-gray-200 rounded-xl peer-checked:border-primary-500 peer-checked:bg-primary-50 transition-all">
+                                <div class="flex flex-col items-center text-center">
+                                    <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center mb-3">
+                                        <span class="text-lg font-bold text-pink-600">b</span>
+                                    </div>
+                                    <p class="font-semibold text-gray-800">bKash</p>
+                                    <p class="text-xs text-gray-500 mt-1">মোবাইল পেমেন্ট</p>
+                                </div>
+                            </div>
+                            <div class="absolute top-3 right-3 w-5 h-5 bg-primary-500 rounded-full items-center justify-center hidden peer-checked:flex">
+                                <i class="fas fa-check text-white text-xs"></i>
+                            </div>
+                        </label>
+                        
+                        <!-- Nagad -->
+                        <label class="payment-option relative cursor-pointer">
+                            <input type="radio" name="payment_method" value="nagad" class="sr-only peer">
+                            <div class="p-4 border-2 border-gray-200 rounded-xl peer-checked:border-primary-500 peer-checked:bg-primary-50 transition-all">
+                                <div class="flex flex-col items-center text-center">
+                                    <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mb-3">
+                                        <span class="text-lg font-bold text-orange-600">N</span>
+                                    </div>
+                                    <p class="font-semibold text-gray-800">Nagad</p>
+                                    <p class="text-xs text-gray-500 mt-1">মোবাইল পেমেন্ট</p>
+                                </div>
+                            </div>
+                            <div class="absolute top-3 right-3 w-5 h-5 bg-primary-500 rounded-full items-center justify-center hidden peer-checked:flex">
+                                <i class="fas fa-check text-white text-xs"></i>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="lg:w-96">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-28">
+                <!-- Header -->
+                <div class="bg-gradient-to-r from-primary-500 to-primary-600 text-white p-5">
+                    <h3 class="font-bold text-lg flex items-center gap-2">
+                        <i class="fas fa-shopping-bag"></i> অর্ডার সারাংশ
+                    </h3>
+                </div>
+                
+                <div class="p-5">
+                    <!-- Cart Items Preview -->
+                    <div class="max-h-64 overflow-y-auto space-y-3 mb-4">
+                        {% for item in cart_items %}
+                        <div class="flex gap-3 p-2 bg-gray-50 rounded-xl">
+                            <div class="w-14 h-14 rounded-lg bg-white overflow-hidden flex-shrink-0">
+                                {% if item.shop_product.master_product.image %}
+                                <img src="{{ item.shop_product.master_product.image.url }}" alt="" class="w-full h-full object-cover">
+                                {% else %}
+                                <div class="w-full h-full flex items-center justify-center"><i class="fas fa-image text-gray-300"></i></div>
+                                {% endif %}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-800 truncate">{{ item.shop_product.master_product.name }}</p>
+                                <p class="text-xs text-gray-500">{{ item.quantity }} x ৳{{ item.shop_product.final_price }}</p>
+                            </div>
+                            <p class="text-sm font-bold text-primary-600">৳{{ item.total_price }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="space-y-3 pt-4 border-t border-gray-100">
+                        <div class="flex justify-between text-gray-600">
+                            <span>সাবটোটাল ({{ cart.total_items }}টি)</span>
+                            <span class="font-medium" id="subtotal-amount">৳{{ cart.total_price }}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-600">
+                            <span class="flex items-center gap-1">
+                                ডেলিভারি চার্জ
+                                <span id="distance-badge" class="hidden text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full"></span>
+                            </span>
+                            <span class="font-medium text-emerald-600" id="delivery-charge">৳60</span>
+                        </div>
+                        <hr class="border-gray-200">
+                        <div class="flex justify-between text-xl font-bold">
+                            <span class="text-gray-800">সর্বমোট</span>
+                            <span class="text-primary-600" id="total-amount">৳{{ cart.total_price|add:60 }}</span>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full mt-6 py-4 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2">
+                        <i class="fas fa-check-circle"></i> অর্ডার কনফার্ম করুন
+                    </button>
+                    
+                    <a href="{% url 'frontend:cart' %}" class="block text-center mt-4 text-gray-500 hover:text-primary-600 text-sm transition">
+                        <i class="fas fa-arrow-left mr-1"></i> কার্টে ফিরে যান
+                    </a>
+                    
+                    <!-- Security Badge -->
+                    <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+                        <div class="flex items-center justify-center gap-2 text-gray-400 text-xs">
+                            <i class="fas fa-lock"></i>
+                            <span>আপনার তথ্য সম্পূর্ণ নিরাপদ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% else %}
+<!-- Empty Cart -->
+<div class="text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
+    <div class="w-32 h-32 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="fas fa-shopping-cart text-5xl text-gray-300"></i>
+    </div>
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">আপনার কার্ট খালি</h2>
+    <p class="text-gray-500 mb-8">চেকআউট করতে প্রথমে কার্টে পণ্য যোগ করুন</p>
+    <a href="{% url 'frontend:home' %}" class="inline-flex items-center gap-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white px-8 py-4 rounded-xl font-bold hover:from-primary-600 hover:to-primary-700 transition-all shadow-lg shadow-primary-500/30">
+        <i class="fas fa-shopping-bag"></i> কেনাকাটা শুরু করুন
+    </a>
+</div>
+{% endif %}
+
+<!-- Location Modal with Map -->
+<div id="location-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-map-marked-alt"></i> ম্যাপ থেকে অবস্থান নির্বাচন করুন
+                    </h3>
+                    <p class="text-blue-100 text-sm mt-1">ম্যাপে ক্লিক করে আপনার ডেলিভারি লোকেশন সিলেক্ট করুন</p>
+                </div>
+                <button id="close-modal-btn" class="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Body -->
+        <div class="flex flex-col md:flex-row">
+            <!-- Map Container -->
+            <div class="flex-1 relative">
+                <div id="location-map" class="w-full h-96 md:h-[500px] bg-gray-100"></div>
+                
+                <!-- Map Instructions Overlay -->
+                <div class="absolute top-4 left-4 right-4 bg-white/95 backdrop-blur-sm rounded-xl shadow-lg p-4 z-10">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-hand-pointer text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-800">ম্যাপে ক্লিক করুন</p>
+                            <p class="text-xs text-gray-600 mt-1">আপনার ডেলিভারি লোকেশনে ক্লিক করুন অথবা মার্কার ড্র্যাগ করুন</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sidebar -->
+            <div class="w-full md:w-80 p-6 bg-gray-50 space-y-4">
+                <!-- GPS Button -->
+                <button type="button" id="gps-detect-btn"
+                        class="w-full py-3 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white rounded-xl font-bold transition-all shadow-lg flex items-center justify-center gap-2">
+                    <i class="fas fa-crosshairs"></i>
+                    <span>আমার বর্তমান অবস্থান</span>
+                </button>
+                
+                <!-- Selected Location Info -->
+                <div class="bg-white rounded-xl p-4 border border-gray-200">
+                    <p class="text-xs font-medium text-gray-500 mb-2">নির্বাচিত অবস্থান:</p>
+                    <div id="selected-location-info" class="space-y-2">
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-map-pin text-blue-500"></i>
+                            <span class="text-gray-600">ম্যাপে ক্লিক করুন</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Manual Entry (Collapsed) -->
+                <details class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                    <summary class="px-4 py-3 cursor-pointer hover:bg-gray-50 transition font-medium text-sm text-gray-700">
+                        <i class="fas fa-keyboard mr-2"></i> ম্যানুয়ালি কোঅর্ডিনেট দিন
+                    </summary>
+                    <div class="p-4 space-y-3 border-t border-gray-200">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Latitude</label>
+                            <input type="number" id="manual-latitude" step="0.000001" placeholder="23.810331"
+                                   class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Longitude</label>
+                            <input type="number" id="manual-longitude" step="0.000001" placeholder="90.412521"
+                                   class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 transition">
+                        </div>
+                        <button type="button" id="manual-location-btn"
+                                class="w-full py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg text-sm font-medium transition">
+                            <i class="fas fa-check mr-1"></i> সেট করুন
+                        </button>
+                    </div>
+                </details>
+                
+                <!-- Confirm Button -->
+                <button type="button" id="confirm-location-btn" disabled
+                        class="w-full py-4 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl font-bold transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-check-circle mr-2"></i> অবস্থান নিশ্চিত করুন
+                </button>
+                
+                <!-- Help -->
+                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3">
+                    <p class="text-xs text-gray-600">
+                        <i class="fas fa-lightbulb text-yellow-600 mr-1"></i>
+                        <strong>টিপস:</strong> সবুজ বাটনে ক্লিক করে আপনার বর্তমান অবস্থান দ্রুত খুঁজুন
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .leaflet-container {
+        font-family: inherit;
+    }
+    .leaflet-popup-content-wrapper {
+        border-radius: 12px;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// CSRF Token
+const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+// Map variables
+let map = null;
+let marker = null;
+let selectedLat = null;
+let selectedLng = null;
+
+// Location Modal
+function openLocationModal() {
+    const modal = document.getElementById('location-modal');
+    modal.classList.remove('hidden');
+    
+    // Initialize map after modal is visible
+    setTimeout(() => {
+        if (!map) {
+            initializeMap();
+        } else {
+            // Invalidate size to fix display issues
+            map.invalidateSize();
+        }
+    }, 100);
+}
+
+function closeLocationModal() {
+    const modal = document.getElementById('location-modal');
+    modal.classList.add('hidden');
+}
+
+// Initialize Leaflet Map
+function initializeMap() {
+    // Default center (Dhaka, Bangladesh)
+    const defaultLat = 23.8103;
+    const defaultLng = 90.4125;
+    
+    // Create map
+    map = L.map('location-map').setView([defaultLat, defaultLng], 13);
+    
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+    
+    // Custom marker icon
+    const customIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    // Add click event to map
+    map.on('click', function(e) {
+        setLocationOnMap(e.latlng.lat, e.latlng.lng);
+    });
+    
+    // Try to get user's current location
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                map.setView([lat, lng], 15);
+                setLocationOnMap(lat, lng);
+            },
+            function(error) {
+                // Silently fail, user can click on map
+                console.log('Geolocation error:', error);
+            },
+            { timeout: 5000 }
+        );
+    }
+}
+
+// Set location on map
+function setLocationOnMap(lat, lng) {
+    selectedLat = lat;
+    selectedLng = lng;
+    
+    // Remove existing marker
+    if (marker) {
+        map.removeLayer(marker);
+    }
+    
+    // Add new marker
+    const customIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    marker = L.marker([lat, lng], {
+        icon: customIcon,
+        draggable: true
+    }).addTo(map);
+    
+    // Add popup
+    marker.bindPopup(`
+        <div class="text-center">
+            <p class="font-bold text-sm">আপনার ডেলিভারি লোকেশন</p>
+            <p class="text-xs text-gray-600 mt-1">${lat.toFixed(6)}, ${lng.toFixed(6)}</p>
+        </div>
+    `).openPopup();
+    
+    // Update marker position on drag
+    marker.on('dragend', function(e) {
+        const position = e.target.getLatLng();
+        setLocationOnMap(position.lat, position.lng);
+    });
+    
+    // Update info panel
+    updateLocationInfo(lat, lng);
+    
+    // Enable confirm button
+    document.getElementById('confirm-location-btn').disabled = false;
+}
+
+// Update location info panel
+function updateLocationInfo(lat, lng) {
+    const infoEl = document.getElementById('selected-location-info');
+    infoEl.innerHTML = `
+        <div class="flex items-start gap-2 text-sm">
+            <i class="fas fa-map-pin text-red-500 mt-0.5"></i>
+            <div class="flex-1">
+                <p class="font-medium text-gray-800">Lat: ${lat.toFixed(6)}</p>
+                <p class="font-medium text-gray-800">Lng: ${lng.toFixed(6)}</p>
+            </div>
+        </div>
+        <div class="mt-2 pt-2 border-t border-gray-200">
+            <p class="text-xs text-gray-500">
+                <i class="fas fa-info-circle mr-1"></i>
+                মার্কার ড্র্যাগ করে সঠিক অবস্থান সিলেক্ট করুন
+            </p>
+        </div>
+    `;
+}
+
+// Detect GPS Location
+async function detectGPSLocation() {
+    const btn = document.getElementById('gps-detect-btn');
+    const originalHTML = btn.innerHTML;
+    
+    if (!navigator.geolocation) {
+        showToast('আপনার ব্রাউজার GPS সাপোর্ট করে না', 'error');
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span class="ml-2">খুঁজছি...</span>';
+    
+    try {
+        const position = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            });
+        });
+        
+        const { latitude, longitude } = position.coords;
+        
+        // Set location on map
+        if (map) {
+            map.setView([latitude, longitude], 16);
+            setLocationOnMap(latitude, longitude);
+        }
+        
+        showToast('অবস্থান সফলভাবে সেট হয়েছে', 'success');
+        
+    } catch (error) {
+        if (error.code === 1) {
+            showToast('অবস্থান অ্যাক্সেস অনুমতি দিন', 'error');
+        } else if (error.code === 3) {
+            showToast('GPS সময় শেষ। ম্যাপে ক্লিক করুন', 'error');
+        } else {
+            showToast('কিছু সমস্যা হয়েছে', 'error');
+        }
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
+}
+
+// Manual Location Entry
+function setManualLocation() {
+    const lat = document.getElementById('manual-latitude').value;
+    const lng = document.getElementById('manual-longitude').value;
+    
+    if (!lat || !lng) {
+        showToast('অক্ষাংশ ও দ্রাঘিমাংশ দিন', 'error');
+        return;
+    }
+    
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+    
+    if (isNaN(latitude) || isNaN(longitude)) {
+        showToast('সঠিক সংখ্যা দিন', 'error');
+        return;
+    }
+    
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        showToast('অবৈধ কোঅর্ডিনেট', 'error');
+        return;
+    }
+    
+    // Set location on map
+    if (map) {
+        map.setView([latitude, longitude], 16);
+        setLocationOnMap(latitude, longitude);
+    }
+    
+    showToast('অবস্থান সফলভাবে সেট হয়েছে', 'success');
+}
+
+// Confirm Location
+function confirmLocation() {
+    if (!selectedLat || !selectedLng) {
+        showToast('প্রথমে অবস্থান সিলেক্ট করুন', 'error');
+        return;
+    }
+    
+    setCustomerLocation(selectedLat, selectedLng);
+    closeLocationModal();
+}
+
+function openLocationModal() {
+    const modal = document.getElementById('location-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeLocationModal() {
+    const modal = document.getElementById('location-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+// Detect GPS Location
+async function detectGPSLocation() {
+    const btn = document.getElementById('gps-detect-btn');
+    const originalHTML = btn.innerHTML;
+    
+    if (!navigator.geolocation) {
+        showToast('আপনার ব্রাউজার GPS সাপোর্ট করে না', 'error');
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span class="ml-2">খুঁজছি...</span>';
+    
+    try {
+        const position = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            });
+        });
+        
+        const { latitude, longitude } = position.coords;
+        
+        // Set location
+        setCustomerLocation(latitude, longitude);
+        
+        showToast('অবস্থান সফলভাবে সেট হয়েছে', 'success');
+        closeLocationModal();
+        
+    } catch (error) {
+        if (error.code === 1) {
+            showToast('অবস্থান অ্যাক্সেস অনুমতি দিন', 'error');
+        } else if (error.code === 3) {
+            showToast('GPS সময় শেষ। ম্যানুয়ালি দিন', 'error');
+        } else {
+            showToast('কিছু সমস্যা হয়েছে', 'error');
+        }
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+    }
+}
+
+// Manual Location Entry
+function setManualLocation() {
+    const lat = document.getElementById('manual-latitude').value;
+    const lng = document.getElementById('manual-longitude').value;
+    
+    if (!lat || !lng) {
+        showToast('অক্ষাংশ ও দ্রাঘিমাংশ দিন', 'error');
+        return;
+    }
+    
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+    
+    if (isNaN(latitude) || isNaN(longitude)) {
+        showToast('সঠিক সংখ্যা দিন', 'error');
+        return;
+    }
+    
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+        showToast('অবৈধ কোঅর্ডিনেট', 'error');
+        return;
+    }
+    
+    setCustomerLocation(latitude, longitude);
+    showToast('অবস্থান সফলভাবে সেট হয়েছে', 'success');
+    closeLocationModal();
+}
+
+// Set Customer Location
+function setCustomerLocation(latitude, longitude) {
+    document.getElementById('customer_latitude').value = latitude;
+    document.getElementById('customer_longitude').value = longitude;
+    
+    const statusEl = document.getElementById('location-status');
+    statusEl.innerHTML = `<i class="fas fa-check-circle text-green-600"></i> অবস্থান সেট হয়েছে: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+    statusEl.classList.remove('text-gray-500');
+    statusEl.classList.add('text-green-600', 'font-medium');
+    
+    // Calculate and update delivery charge
+    calculateDeliveryCharge(latitude, longitude);
+}
+
+// Calculate Delivery Charge based on distance
+async function calculateDeliveryCharge(customerLat, customerLng) {
+    try {
+        // Get shop location from first cart item (assuming single shop checkout)
+        // For multi-shop, you'd need to handle differently
+        const response = await fetch('/api/calculate-delivery-charge/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify({
+                customer_latitude: customerLat,
+                customer_longitude: customerLng
+            })
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            updateDeliveryCharge(data.delivery_charge, data.distance);
+        } else {
+            // Fallback to default charge
+            updateDeliveryCharge(60, null);
+        }
+    } catch (error) {
+        console.error('Error calculating delivery charge:', error);
+        // Fallback to default charge
+        updateDeliveryCharge(60, null);
+    }
+}
+
+// Update delivery charge in UI
+function updateDeliveryCharge(charge, distance) {
+    const subtotal = parseFloat(document.getElementById('subtotal-amount').textContent.replace('৳', ''));
+    const deliveryChargeEl = document.getElementById('delivery-charge');
+    const totalAmountEl = document.getElementById('total-amount');
+    const distanceBadge = document.getElementById('distance-badge');
+    
+    // Update delivery charge
+    deliveryChargeEl.textContent = `৳${charge}`;
+    
+    // Update distance badge
+    if (distance) {
+        distanceBadge.textContent = `${distance} কিমি`;
+        distanceBadge.classList.remove('hidden');
+    }
+    
+    // Update total
+    const total = subtotal + charge;
+    totalAmountEl.textContent = `৳${total.toFixed(2)}`;
+}
+
+// Form validation
+document.getElementById('checkout-form')?.addEventListener('submit', function(e) {
+    const phone = document.querySelector('input[name="phone"]').value;
+    const phonePattern = /^01[3-9]\d{8}$/;
+    
+    if (!phonePattern.test(phone)) {
+        e.preventDefault();
+        showToast('সঠিক ফোন নম্বর দিন (01XXXXXXXXX)', 'error');
+        return false;
+    }
+    
+    // Check if location is set
+    const lat = document.getElementById('customer_latitude').value;
+    const lng = document.getElementById('customer_longitude').value;
+    
+    if (!lat || !lng) {
+        e.preventDefault();
+        showToast('আপনার অবস্থান দিন', 'error');
+        openLocationModal();
+        return false;
+    }
+});
+
+// Toast Notification
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+    
+    toast.className = `fixed bottom-4 right-4 ${bgColor} text-white px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 text-sm font-medium transition-all transform translate-y-20 opacity-0`;
+    toast.innerHTML = `<i class="fas ${icon} text-lg"></i><span>${message}</span>`;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.classList.remove('translate-y-20', 'opacity-0');
+    }, 100);
+    
+    setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// Close modal on outside click
+document.getElementById('location-modal')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeLocationModal();
+    }
+});
+
+// Attach event listeners
+document.getElementById('open-location-btn')?.addEventListener('click', openLocationModal);
+document.getElementById('close-modal-btn')?.addEventListener('click', closeLocationModal);
+document.getElementById('gps-detect-btn')?.addEventListener('click', detectGPSLocation);
+document.getElementById('manual-location-btn')?.addEventListener('click', setManualLocation);
+document.getElementById('confirm-location-btn')?.addEventListener('click', confirmLocation);
+</script>
+{% endblock %}

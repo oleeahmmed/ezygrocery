@@ -1,0 +1,89 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .assign-rider-form {
+        max-width: 600px;
+        margin: 20px auto;
+        padding: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .form-row {
+        margin-bottom: 15px;
+    }
+    .form-row label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+    .form-row select {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    .order-list {
+        margin: 20px 0;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 4px;
+    }
+    .order-item {
+        padding: 8px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .order-item:last-child {
+        border-bottom: none;
+    }
+    .submit-row {
+        margin-top: 20px;
+        text-align: right;
+    }
+    .button {
+        padding: 10px 20px;
+        margin-left: 10px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .default {
+        background: #417690;
+        color: white;
+    }
+    .cancel {
+        background: #ba2121;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="assign-rider-form">
+    <h1>{{ title }}</h1>
+    
+    <div class="order-list">
+        <h3>Selected Orders ({{ orders.count }})</h3>
+        {% for order in orders %}
+        <div class="order-item">
+            <strong>{{ order.order_number }}</strong> - {{ order.full_name }} - ৳{{ order.total_amount }}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            {{ form.as_p }}
+        </div>
+        
+        <div class="submit-row">
+            <a href="{% url 'admin:ezygrocery_order_changelist' %}" class="button cancel">Cancel</a>
+            <input type="submit" name="apply" value="Assign Rider" class="button default">
+        </div>
+    </form>
+</div>
+{% endblock %}

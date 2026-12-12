@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+stderr.log
+logs/
+media/
+staticfiles/
+tmp/
+.DS_Store
+.env
+.claude/settings.local.json
+db.sqlite3.bak*
+*.bak-*

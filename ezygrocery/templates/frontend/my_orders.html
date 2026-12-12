@@ -1,0 +1,229 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}আমার অর্ডার - {{ store_settings.store_name|default:"EzyGrocery" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto px-4 py-6">
+    
+    <!-- Page Header -->
+    <div class="mb-6">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">আমার অর্ডার</h1>
+        <p class="text-gray-600">আপনার সকল অর্ডারের তালিকা</p>
+    </div>
+
+    <!-- Orders List -->
+    {% if orders %}
+    <div class="space-y-4">
+        {% for order in orders %}
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition">
+            <!-- Order Header -->
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">অর্ডার নম্বর</p>
+                            <p class="font-bold text-gray-800">#{{ order.order_number }}</p>
+                        </div>
+                        <div class="hidden sm:block w-px h-10 bg-gray-300"></div>
+                        <div class="hidden sm:block">
+                            <p class="text-sm text-gray-500">তারিখ</p>
+                            <p class="font-medium text-gray-800">{{ order.created_at|date:"d M, Y" }}</p>
+                        </div>
+                        <div class="hidden md:block w-px h-10 bg-gray-300"></div>
+                        <div class="hidden md:block">
+                            <p class="text-sm text-gray-500">দোকান</p>
+                            <p class="font-medium text-gray-800">{{ order.shop.name }}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Badge -->
+                    <div class="flex items-center gap-3">
+                        {% if order.status == 'pending' %}
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium">
+                            <i class="fas fa-clock"></i> অপেক্ষমাণ
+                        </span>
+                        {% elif order.status == 'processing' %}
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
+                            <i class="fas fa-spinner"></i> প্রসেসিং
+                        </span>
+                        {% elif order.status == 'shipped' %}
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
+                            <i class="fas fa-truck"></i> পাঠানো হয়েছে
+                        </span>
+                        {% elif order.status == 'delivered' %}
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
+                            <i class="fas fa-check-circle"></i> ডেলিভার হয়েছে
+                        </span>
+                        {% elif order.status == 'cancelled' %}
+                        <span class="inline-flex items-center gap-1 px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-medium">
+                            <i class="fas fa-times-circle"></i> বাতিল
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="px-6 py-4">
+                <div class="space-y-3 mb-4">
+                    {% for item in order.items.all|slice:":3" %}
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {% if item.shop_product.master_product.image %}
+                            <img src="{{ item.shop_product.master_product.image.url }}" alt="{{ item.shop_product.master_product.name }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="fas fa-box text-gray-400"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-800 truncate">{{ item.shop_product.master_product.name }}</p>
+                            <p class="text-xs text-gray-500">{{ item.quantity }} টি × ৳{{ item.price }}</p>
+                        </div>
+                        <p class="text-sm font-bold text-gray-800">৳{{ item.subtotal }}</p>
+                    </div>
+                    {% endfor %}
+                    
+                    {% if order.items.count > 3 %}
+                    <p class="text-sm text-gray-500 text-center">আরও {{ order.items.count|add:"-3" }} টি পণ্য...</p>
+                    {% endif %}
+                </div>
+
+                <!-- Order Summary -->
+                <div class="border-t border-gray-200 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-600">পণ্যের মূল্য</span>
+                        <span class="text-sm font-medium text-gray-800">৳{{ order.get_items_total }}</span>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-600">ডেলিভারি চার্জ</span>
+                        <span class="text-sm font-medium text-gray-800">৳{{ order.delivery_charge }}</span>
+                    </div>
+                    {% if order.delivery_distance %}
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-600 flex items-center gap-1">
+                            <i class="fas fa-route text-blue-500"></i> দূরত্ব
+                        </span>
+                        <span class="text-sm font-medium text-blue-600">{{ order.delivery_distance }} কিমি</span>
+                    </div>
+                    {% endif %}
+                    <div class="flex items-center justify-between pt-2 border-t border-gray-200">
+                        <span class="text-base font-bold text-gray-800">মোট</span>
+                        <span class="text-lg font-bold text-primary-600">৳{{ order.total_amount }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Actions -->
+            <div class="bg-gray-50 px-6 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <i class="fas fa-map-marker-alt text-primary-500"></i>
+                    <span class="truncate">{{ order.address|truncatewords:10 }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{% url 'frontend:print_invoice' order.order_number %}" 
+                       class="inline-flex items-center gap-2 px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-file-invoice"></i>
+                        <span>ইনভয়েস দেখুন</span>
+                    </a>
+                    {% if order.status == 'pending' %}
+                    <button onclick="cancelOrder('{{ order.order_number }}')" 
+                            class="inline-flex items-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-times"></i>
+                        <span>বাতিল করুন</span>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if orders.has_other_pages %}
+    <div class="mt-8 flex justify-center">
+        <nav class="flex items-center gap-2">
+            {% if orders.has_previous %}
+            <a href="?page={{ orders.previous_page_number }}" 
+               class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            {% endif %}
+            
+            <span class="px-4 py-2 bg-primary-500 text-white rounded-lg font-medium">
+                {{ orders.number }}
+            </span>
+            
+            {% if orders.has_next %}
+            <a href="?page={{ orders.next_page_number }}" 
+               class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="text-center py-16 bg-white rounded-xl border-2 border-dashed border-gray-200">
+        <i class="fas fa-shopping-bag text-6xl text-gray-300 mb-4"></i>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">কোনো অর্ডার নেই</h3>
+        <p class="text-gray-600 mb-6">আপনি এখনো কোনো অর্ডার করেননি</p>
+        <a href="{% url 'frontend:home' %}" 
+           class="inline-flex items-center gap-2 px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-lg font-medium transition">
+            <i class="fas fa-shopping-cart"></i>
+            <span>কেনাকাটা শুরু করুন</span>
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function cancelOrder(orderNumber) {
+        if (!confirm('আপনি কি এই অর্ডার বাতিল করতে চান?')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/cancel-order/${orderNumber}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast('অর্ডার বাতিল করা হয়েছে', 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showToast(data.message || 'কিছু সমস্যা হয়েছে', 'error');
+            }
+        } catch (error) {
+            showToast('কিছু সমস্যা হয়েছে', 'error');
+        }
+    }
+    
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        const bgColor = type === 'success' ? 'bg-primary-500' : 'bg-red-500';
+        const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+        
+        toast.className = `fixed bottom-4 right-4 ${bgColor} text-white px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 text-sm font-medium transition-all transform translate-y-20 opacity-0`;
+        toast.innerHTML = `<i class="fas ${icon} text-lg"></i><span>${message}</span>`;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => toast.classList.remove('translate-y-20', 'opacity-0'), 100);
+        setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+</script>
+{% endblock %}

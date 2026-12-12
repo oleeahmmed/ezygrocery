@@ -1,0 +1,117 @@
+{% extends 'frontend/base.html' %}
+{% load static %}
+
+{% block title %}{{ moholla.name }} - EzyGrocery{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-br from-primary-500 via-primary-600 to-emerald-600 rounded-3xl overflow-hidden mb-8 shadow-xl shadow-primary-500/20">
+        <div class="relative px-8 py-12 md:px-12 md:py-16">
+            <div class="absolute inset-0">
+                <div class="absolute -top-32 -right-32 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+            </div>
+            <div class="relative">
+                <nav class="text-sm mb-4">
+                    <ol class="flex items-center gap-2 text-white/70">
+                        <li><a href="{% url 'frontend:home' %}" class="hover:text-white"><i class="fas fa-home"></i></a></li>
+                        <li><i class="fas fa-chevron-right text-xs"></i></li>
+                        <li class="text-white font-medium">{{ moholla.name }}</li>
+                    </ol>
+                </nav>
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                        <i class="fas fa-map-marker-alt text-3xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-white">{{ moholla.name }}</h1>
+                        <p class="text-white/80 mt-1">{{ shops.count }}টি দোকান এই এলাকায়</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Other Areas -->
+    <section class="mb-8">
+        <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+            <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                <i class="fas fa-map text-purple-500"></i>
+            </div>
+            অন্যান্য এলাকা
+        </h2>
+        <div class="flex gap-3 overflow-x-auto pb-2 thin-scroll">
+            {% for m in mohollas %}
+            <a href="{% url 'frontend:area' m.slug %}" 
+               class="flex items-center gap-3 px-4 py-3 bg-white rounded-xl border border-gray-100 hover-up whitespace-nowrap {% if m.slug == moholla.slug %}border-primary-400 bg-primary-50{% endif %}">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center {% if m.slug == moholla.slug %}from-primary-100 to-primary-50{% endif %}">
+                    <i class="fas fa-map-pin text-gray-500 {% if m.slug == moholla.slug %}text-primary-600{% endif %}"></i>
+                </div>
+                <span class="font-medium text-gray-700 {% if m.slug == moholla.slug %}text-primary-700{% endif %}">{{ m.name }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Shops -->
+    <section>
+        <h2 class="text-xl font-bold text-gray-800 mb-5 flex items-center gap-2">
+            <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                <i class="fas fa-store text-blue-500"></i>
+            </div>
+            {{ moholla.name }} এর দোকান সমূহ
+        </h2>
+        
+        {% if shops %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for shop in shops %}
+            <a href="{% url 'frontend:shop_detail' shop.slug %}" class="bg-white rounded-2xl border border-gray-100 overflow-hidden hover-up group">
+                <!-- Shop Banner -->
+                <div class="h-32 bg-gradient-to-br from-primary-100 to-primary-50 relative overflow-hidden">
+                    {% if shop.banner %}
+                    <img src="{{ shop.banner.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
+                    {% else %}
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i class="fas fa-store text-6xl text-primary-200"></i>
+                    </div>
+                    {% endif %}
+                    {% if shop.is_verified %}
+                    <span class="absolute top-3 right-3 bg-blue-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow">
+                        <i class="fas fa-check-circle"></i> যাচাইকৃত
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <!-- Shop Info -->
+                <div class="p-5">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 -mt-10 rounded-xl bg-white border-4 border-white shadow-lg flex items-center justify-center overflow-hidden">
+                            {% if shop.logo %}
+                            <img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="fas fa-store text-xl text-primary-500"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-gray-800 truncate group-hover:text-primary-600 transition">{{ shop.name }}</h3>
+                            <p class="text-sm text-gray-500">{{ shop.total_products }} পণ্য</p>
+                        </div>
+                    </div>
+                    {% if shop.address %}
+                    <p class="text-sm text-gray-500 mt-3 line-clamp-2"><i class="fas fa-map-marker-alt mr-1 text-primary-500"></i>{{ shop.address }}</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-20 bg-white rounded-2xl border border-gray-100">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-store-slash text-4xl text-gray-300"></i>
+            </div>
+            <p class="text-gray-500 text-lg">এই এলাকায় কোনো দোকান নেই</p>
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}দোকান ড্যাশবোর্ড{% endblock %} - {{ shop.name }}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Top Navigation Bar -->
+    <nav class="bg-white border-b border-gray-200 fixed w-full z-30 top-0">
+        <div class="px-3 py-3 lg:px-5 lg:pl-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center justify-start">
+                    <!-- Mobile menu button -->
+                    <button onclick="toggleSidebar()" class="inline-flex items-center p-2 text-sm text-gray-500 rounded-lg lg:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    
+                    <!-- Logo & Shop Name -->
+                    <a href="{% url 'shop:dashboard' %}" class="flex ml-2 md:mr-24">
+                        {% if shop.logo %}
+                            <img src="{{ shop.logo.url }}" class="h-8 mr-3 rounded" alt="{{ shop.name }}">
+                        {% else %}
+                            <span class="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap text-primary-600">
+                                <i class="fas fa-store mr-2"></i>
+                            </span>
+                        {% endif %}
+                        <span class="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap">{{ shop.name }}</span>
+                    </a>
+                    {% if request.owner_shops|length > 1 %}
+                    <form method="get" action="{% url 'shop:dashboard' %}" class="ml-2">
+                        <label for="shop-switcher" class="sr-only">দোকান বাছাই করুন</label>
+                        <select id="shop-switcher" name="shop" onchange="this.form.submit()"
+                                class="text-sm border border-gray-300 rounded-lg px-2 py-1">
+                            {% for s in request.owner_shops %}
+                            <option value="{{ s.id }}" {% if s.id == shop.id %}selected{% endif %}>{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    {% endif %}
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <!-- Notification Bell with Dropdown -->
+                    <div class="relative">
+                        <button id="notification-bell" onclick="toggleNotificationPanel()" class="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold" style="display: none;">0</span>
+                        </button>
+                        
+                        <!-- Notification Dropdown Panel -->
+                        <div id="notification-panel" class="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-xl border opacity-0 invisible transition-all z-50 max-h-[500px] flex flex-col">
+                            <!-- Header -->
+                            <div class="px-4 py-3 border-b flex items-center justify-between bg-gray-50 rounded-t-lg">
+                                <h3 class="font-bold text-gray-800">নোটিফিকেশন</h3>
+                                <button onclick="markAllAsRead()" class="text-xs text-blue-600 hover:text-blue-800 font-medium">
+                                    সব পড়া হিসেবে চিহ্নিত করুন
+                                </button>
+                            </div>
+                            
+                            <!-- Notification List -->
+                            <div id="notification-list" class="overflow-y-auto flex-1">
+                                <div class="p-8 text-center text-gray-500">
+                                    <i class="fas fa-bell-slash text-4xl mb-2 opacity-50"></i>
+                                    <p class="text-sm">কোনো নোটিফিকেশন নেই</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer -->
+                            <div class="px-4 py-3 border-t bg-gray-50 rounded-b-lg">
+                                <a href="/admin/ezygrocery/notification/" class="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center justify-center gap-2">
+                                    সব নোটিফিকেশন দেখুন
+                                    <i class="fas fa-arrow-right text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- View Shop Button -->
+                    <a href="{% url 'frontend:shop_detail' shop.slug %}" target="_blank" 
+                       class="hidden sm:inline-flex items-center px-3 py-2 text-sm font-medium text-center text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                        <i class="fas fa-external-link-alt mr-2"></i>
+                        দোকান দেখুন
+                    </a>
+                    
+                    <!-- User Dropdown -->
+                    <div class="relative group">
+                        <button class="flex items-center text-sm bg-gray-100 rounded-full p-2 hover:bg-gray-200">
+                            <i class="fas fa-user-circle text-2xl text-gray-600"></i>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                            <div class="py-2">
+                                <div class="px-4 py-2 text-sm text-gray-700 border-b">
+                                    <div class="font-medium">{{ user.get_full_name|default:user.email }}</div>
+                                    <div class="text-xs text-gray-500">{{ user.email }}</div>
+                                </div>
+                                <a href="{% url 'frontend:home' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-home w-4"></i>
+                                    হোম পেজ
+                                </a>
+                                <a href="{% url 'frontend:logout' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                    <i class="fas fa-sign-out-alt w-4"></i>
+                                    লগআউট
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-20 transition-transform -translate-x-full bg-white border-r border-gray-200 lg:translate-x-0">
+        <div class="h-full px-3 pb-4 overflow-y-auto bg-white">
+            <ul class="space-y-2 font-medium">
+                <!-- Dashboard -->
+                <li>
+                    <a href="{% url 'shop:dashboard' %}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group {% if request.resolver_match.url_name == 'dashboard' %}bg-primary-50 text-primary-600{% endif %}">
+                        <i class="fas fa-chart-line w-5 h-5"></i>
+                        <span class="ml-3">ড্যাশবোর্ড</span>
+                    </a>
+                </li>
+                
+                <!-- Orders -->
+                <li>
+                    <a href="{% url 'shop:orders' %}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group {% if 'orders' in request.path %}bg-primary-50 text-primary-600{% endif %}">
+                        <i class="fas fa-shopping-cart w-5 h-5"></i>
+                        <span class="flex-1 ml-3 whitespace-nowrap">অর্ডার</span>
+                    </a>
+                </li>
+                
+                <!-- Products -->
+                <li>
+                    <a href="{% url 'shop:products' %}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group {% if 'products' in request.path %}bg-primary-50 text-primary-600{% endif %}">
+                        <i class="fas fa-box w-5 h-5"></i>
+                        <span class="flex-1 ml-3 whitespace-nowrap">পণ্য</span>
+                    </a>
+                </li>
+                
+                <!-- Shop Profile -->
+                <li>
+                    <a href="{% url 'shop:profile' %}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group {% if request.resolver_match.url_name == 'profile' %}bg-primary-50 text-primary-600{% endif %}">
+                        <i class="fas fa-store w-5 h-5"></i>
+                        <span class="flex-1 ml-3 whitespace-nowrap">দোকানের তথ্য</span>
+                    </a>
+                </li>
+                
+                <li class="pt-4 mt-4 space-y-2 border-t border-gray-200">
+                    <a href="{% url 'frontend:home' %}" class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100 group">
+                        <i class="fas fa-arrow-left w-5 h-5"></i>
+                        <span class="flex-1 ml-3 whitespace-nowrap">সাইটে ফিরে যান</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="p-4 lg:ml-64 mt-14">
+        <div class="p-4">
+            <!-- Messages -->
+            {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                <div class="flex items-center p-4 mb-4 text-sm {% if message.tags == 'error' %}text-red-800 bg-red-50 border border-red-300{% elif message.tags == 'success' %}text-green-800 bg-green-50 border border-green-300{% elif message.tags == 'warning' %}text-yellow-800 bg-yellow-50 border border-yellow-300{% else %}text-blue-800 bg-blue-50 border border-blue-300{% endif %} rounded-lg" role="alert">
+                    <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% elif message.tags == 'success' %}fa-check-circle{% elif message.tags == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} mr-3"></i>
+                    <span class="font-medium">{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Page Content -->
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <!-- CSRF Token for AJAX -->
+    <script>
+        const csrftoken = '{{ csrf_token }}';
+        
+        // Toggle Sidebar for Mobile
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        }
+        
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const isClickInside = sidebar.contains(event.target) || event.target.closest('button[onclick="toggleSidebar()"]');
+            
+            if (!isClickInside && window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+            }
+        });
+    </script>
+    
+    <!-- Notification System -->
+    <style>
+        .notification-toast {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            animation: slideInRight 0.3s ease-out;
+            max-width: 400px;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .notification-toast.removing {
+            animation: slideOutRight 0.3s ease-out forwards;
+        }
+        
+        @keyframes slideOutRight {
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            10%, 30% { transform: rotate(-10deg); }
+            20%, 40% { transform: rotate(10deg); }
+        }
+        
+        .bell-ring {
+            animation: bellRing 0.5s ease-in-out;
+        }
+    </style>
+    
+    <script>
+        // Notification Panel Toggle
+        function toggleNotificationPanel() {
+            const panel = document.getElementById('notification-panel');
+            const isVisible = panel.classList.contains('opacity-100');
+            
+            if (isVisible) {
+                panel.classList.remove('opacity-100', 'visible');
+                panel.classList.add('opacity-0', 'invisible');
+            } else {
+                panel.classList.remove('opacity-0', 'invisible');
+                panel.classList.add('opacity-100', 'visible');
+                loadNotifications();
+            }
+        }
+        
+        // Close panel when clicking outside
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('notification-panel');
+            const bell = document.getElementById('notification-bell');
+            
+            if (panel && bell && !panel.contains(event.target) && !bell.contains(event.target)) {
+                panel.classList.remove('opacity-100', 'visible');
+                panel.classList.add('opacity-0', 'invisible');
+            }
+        });
+        
+        // Load notifications
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/shop-dashboard/api/notifications/');
+                const data = await response.json();
+                
+                if (data.success) {
+                    renderNotifications(data.notifications);
+                }
+            } catch (error) {
+                console.error('Failed to load notifications:', error);
+            }
+        }
+        
+        // Render notifications in panel
+        function renderNotifications(notifications) {
+            const list = document.getElementById('notification-list');
+            
+            if (!notifications || notifications.length === 0) {
+                list.innerHTML = `
+                    <div class="p-8 text-center text-gray-500">
+                        <i class="fas fa-bell-slash text-4xl mb-2 opacity-50"></i>
+                        <p class="text-sm">কোনো নোটিফিকেশন নেই</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            notifications.forEach(notif => {
+                const icon = notif.type === 'new_order' ? 'fa-shopping-cart' : 
+                            notif.type === 'rider_assigned' ? 'fa-motorcycle' : 'fa-bell';
+                const iconColor = notif.type === 'new_order' ? 'text-green-600 bg-green-100' : 
+                                 notif.type === 'rider_assigned' ? 'text-blue-600 bg-blue-100' : 'text-gray-600 bg-gray-100';
+                
+                html += `
+                    <div class="border-b hover:bg-gray-50 transition">
+                        <div class="p-4">
+                            <div class="flex items-start gap-3">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 ${iconColor} rounded-full flex items-center justify-center">
+                                        <i class="fas ${icon}"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-semibold text-gray-900 text-sm mb-1">${notif.title}</div>
+                                    <div class="text-sm text-gray-600 mb-2">${notif.message}</div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-gray-500">
+                                            <i class="far fa-clock mr-1"></i>${notif.created_at}
+                                        </span>
+                                        ${notif.link ? `
+                                            <button onclick="viewNotification(${notif.id}, '${notif.link}')" 
+                                                    class="text-xs bg-blue-600 text-white px-3 py-1 rounded-full hover:bg-blue-700 transition font-medium">
+                                                View
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            list.innerHTML = html;
+        }
+        
+        // View notification (mark as read and redirect)
+        async function viewNotification(notificationId, link) {
+            try {
+                await fetch(`/shop-dashboard/api/notifications/${notificationId}/read/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                // Redirect to link
+                if (link) {
+                    window.location.href = link;
+                }
+            } catch (error) {
+                console.error('Failed to mark notification as read:', error);
+                // Still redirect even if marking fails
+                if (link) {
+                    window.location.href = link;
+                }
+            }
+        }
+        
+        // Mark all as read
+        async function markAllAsRead() {
+            try {
+                const response = await fetch('/shop-dashboard/api/notifications/read-all/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    // Update badge
+                    const badge = document.getElementById('notification-badge');
+                    if (badge) {
+                        badge.style.display = 'none';
+                    }
+                    
+                    // Reload notifications
+                    loadNotifications();
+                    
+                    // Show success message
+                    showSimpleToast('সব নোটিফিকেশন পড়া হিসেবে চিহ্নিত করা হয়েছে', 'success');
+                }
+            } catch (error) {
+                console.error('Failed to mark all as read:', error);
+            }
+        }
+        
+        // Simple toast for feedback
+        function showSimpleToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 right-6 z-[9999] animate-slide-up';
+            toast.innerHTML = `
+                <div class="bg-${type === 'success' ? 'green' : 'red'}-500 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2">
+                    <i class="fas fa-${type === 'success' ? 'check' : 'times'}-circle"></i>
+                    <span class="text-sm font-medium">${message}</span>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        // Notification Manager
+        class NotificationManager {
+            constructor() {
+                this.pollInterval = 10000; // 10 seconds
+                this.intervalId = null;
+                this.lastCount = 0;
+                this.audioEnabled = true;
+            }
+            
+            start() {
+                console.log('🔔 Notification system started');
+                this.check(); // Check immediately
+                this.intervalId = setInterval(() => this.check(), this.pollInterval);
+            }
+            
+            stop() {
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                    console.log('🔕 Notification system stopped');
+                }
+            }
+            
+            async check() {
+                try {
+                    const response = await fetch('/shop-dashboard/api/notifications/');
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const newCount = data.count;
+                        
+                        // Update badge
+                        this.updateBadge(newCount);
+                        
+                        // If count increased, show toast and play sound
+                        if (newCount > this.lastCount) {
+                            this.playSound();
+                            this.ringBell();
+                            
+                            // Show toast for new notifications
+                            if (data.notifications && data.notifications.length > 0) {
+                                const newNotifs = data.notifications.slice(0, 1); // Show only latest
+                                newNotifs.forEach(notif => this.showToast(notif));
+                            }
+                        }
+                        
+                        this.lastCount = newCount;
+                    }
+                } catch (error) {
+                    console.error('❌ Notification check failed:', error);
+                }
+            }
+            
+            updateBadge(count) {
+                const badge = document.getElementById('notification-badge');
+                if (badge) {
+                    badge.textContent = count;
+                    badge.style.display = count > 0 ? 'flex' : 'none';
+                }
+            }
+            
+            showToast(notif) {
+                const toast = document.createElement('div');
+                toast.className = 'notification-toast';
+                toast.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-xl border-l-4 border-green-500 p-4 flex items-start gap-3">
+                        <div class="flex-shrink-0">
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-shopping-cart text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-gray-900 mb-1">${notif.title}</div>
+                            <div class="text-sm text-gray-600 mb-2">${notif.message}</div>
+                            <div class="text-xs text-gray-500">
+                                <i class="far fa-clock mr-1"></i>${notif.created_at}
+                            </div>
+                        </div>
+                        <button onclick="this.closest('.notification-toast').remove()" class="flex-shrink-0 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                
+                document.body.appendChild(toast);
+                
+                // Auto remove after 6 seconds
+                setTimeout(() => {
+                    toast.classList.add('removing');
+                    setTimeout(() => toast.remove(), 300);
+                }, 6000);
+            }
+            
+            playSound() {
+                if (!this.audioEnabled) return;
+                
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (error) {
+                    console.log('🔇 Sound play failed:', error);
+                }
+            }
+            
+            ringBell() {
+                const bell = document.getElementById('notification-bell');
+                if (bell) {
+                    bell.classList.add('bell-ring');
+                    setTimeout(() => bell.classList.remove('bell-ring'), 500);
+                }
+            }
+        }
+        
+        // Initialize notification system
+        const notificationManager = new NotificationManager();
+        
+        // Start when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            notificationManager.start();
+        });
+        
+        // Stop when page unloads
+        window.addEventListener('beforeunload', () => {
+            notificationManager.stop();
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

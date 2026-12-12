@@ -1,0 +1,330 @@
+{% extends "unfold/layouts/base.html" %}
+{% load i18n static unfold %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    <span class="separator">›</span>
+    <span>{% trans 'দোকানে পণ্য যোগ করুন' %}</span>
+</div>
+{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% endblock %}
+
+
+{% block extrastyle %}{{ block.super }}
+<style>
+.spm-container{padding:20px;max-width:1400px}
+.spm-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:20px}
+.spm-card-header{padding:16px 20px;border-bottom:1px solid #e5e7eb}
+.spm-card-header h1{font-size:18px;font-weight:600;color:#0f172a;margin:0 0 4px}
+.spm-card-header p{font-size:14px;color:#64748b;margin:0}
+.spm-card-body{padding:20px}
+.spm-form-group{margin-bottom:16px}
+.spm-label{display:block;font-size:14px;font-weight:500;color:#0f172a;margin-bottom:6px}
+.spm-select{width:100%;max-width:360px;height:40px;padding:0 12px;font-size:14px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;color:#0f172a}
+.spm-select:focus{outline:none;border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.spm-stats{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.spm-stat{padding:12px 16px;background:#f8fafc;border:1px solid #f1f5f9;border-radius:6px;min-width:100px}
+.spm-stat-value{font-size:22px;font-weight:600;color:#7c3aed}
+.spm-stat-label{font-size:12px;color:#64748b;margin-top:2px}
+.spm-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:1024px){.spm-grid{grid-template-columns:1fr}}
+.spm-panel{border:1px solid #e5e7eb;border-radius:8px;background:#fff;overflow:hidden}
+.spm-panel-head{padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+.spm-panel-head h2{font-size:14px;font-weight:600;color:#0f172a;margin:0}
+.spm-badge{font-size:12px;font-weight:500;padding:2px 10px;border-radius:9999px}
+.spm-panel-add .spm-badge{background:#dcfce7;color:#166534}
+.spm-panel-remove .spm-badge{background:#fee2e2;color:#991b1b}
+.spm-search{padding:12px 16px;border-bottom:1px solid #f1f5f9}
+.spm-search-input{width:100%;height:36px;padding:0 12px;font-size:13px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;color:#0f172a}
+.spm-search-input:focus{outline:none;border-color:#7c3aed}
+.spm-check-bar{padding:8px 16px;background:#f8fafc;border-bottom:1px solid #f1f5f9}
+.spm-check-bar label{font-size:13px;color:#64748b;cursor:pointer;display:flex;align-items:center;gap:8px}
+.spm-list{max-height:380px;overflow-y:auto;padding:10px}
+.spm-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:6px;margin-bottom:8px;cursor:pointer;transition:all .15s;background:#fff}
+.spm-item:hover{background:#f8fafc;border-color:#cbd5e1}
+.spm-item.selected{background:#f0fdf4;border-color:#86efac}
+.spm-item.selected-remove{background:#fef2f2;border-color:#fca5a5}
+.spm-checkbox{width:16px;height:16px;border-radius:4px;cursor:pointer;accent-color:#7c3aed;flex-shrink:0}
+.spm-item-img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:#f8fafc;flex-shrink:0}
+.spm-item-info{flex:1;min-width:0}
+.spm-item-name{font-size:13px;font-weight:500;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spm-item-meta{font-size:11px;color:#64748b;margin-top:2px}
+.spm-item-price{font-size:13px;font-weight:600;color:#0f172a;text-align:right;flex-shrink:0}
+.spm-item-price small{display:block;font-size:10px;font-weight:400;color:#64748b}
+.spm-empty{text-align:center;padding:40px 20px;color:#64748b}
+.spm-empty p{margin:0;font-size:13px}
+.spm-panel-footer{padding:12px 16px;background:#f8fafc;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+.spm-count{font-size:13px;color:#64748b}
+.spm-count strong{color:#0f172a}
+.spm-btn{height:36px;padding:0 16px;font-size:13px;font-weight:500;border:none;border-radius:6px;cursor:pointer;transition:all .15s}
+.spm-btn:disabled{opacity:.5;cursor:not-allowed}
+.spm-btn-primary{background:#7c3aed;color:#fff}
+.spm-btn-primary:hover:not(:disabled){background:#6d28d9}
+.spm-btn-danger{background:#dc2626;color:#fff}
+.spm-btn-danger:hover:not(:disabled){background:#b91c1c}
+.spm-toast{position:fixed;bottom:24px;right:24px;padding:12px 16px;border-radius:6px;font-size:13px;font-weight:500;color:#fff;transform:translateY(100px);opacity:0;transition:all .2s;z-index:9999}
+.spm-toast.show{transform:translateY(0);opacity:1}
+.spm-toast.success{background:#16a34a}
+.spm-toast.error{background:#dc2626}
+.spm-loader{position:fixed;inset:0;background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;z-index:9999;opacity:0;visibility:hidden;transition:all .15s}
+.spm-loader.show{opacity:1;visibility:visible}
+.spm-spinner{width:32px;height:32px;border:2px solid #e5e7eb;border-top-color:#7c3aed;border-radius:50%;animation:spm-spin .6s linear infinite}
+@keyframes spm-spin{to{transform:rotate(360deg)}}
+
+/* Custom Confirmation Modal */
+.spm-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;opacity:0;visibility:hidden;transition:all .2s}
+.spm-modal-overlay.show{opacity:1;visibility:visible}
+.spm-modal{background:#fff;border-radius:12px;box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 10px 10px -5px rgba(0,0,0,.04);max-width:420px;width:90%;transform:scale(.95);transition:transform .2s}
+.spm-modal-overlay.show .spm-modal{transform:scale(1)}
+.spm-modal-header{padding:20px 24px;border-bottom:1px solid #f1f5f9}
+.spm-modal-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:24px}
+.spm-modal-icon.warning{background:#fef3c7;color:#f59e0b}
+.spm-modal-icon.danger{background:#fee2e2;color:#dc2626}
+.spm-modal-title{font-size:18px;font-weight:600;color:#0f172a;text-align:center;margin:0}
+.spm-modal-body{padding:20px 24px}
+.spm-modal-text{font-size:14px;color:#64748b;text-align:center;line-height:1.6;margin:0}
+.spm-modal-footer{padding:16px 24px;display:flex;gap:12px;justify-content:center}
+.spm-modal-btn{height:40px;padding:0 24px;font-size:14px;font-weight:500;border:none;border-radius:8px;cursor:pointer;transition:all .15s;min-width:100px}
+.spm-modal-btn-cancel{background:#f1f5f9;color:#64748b}
+.spm-modal-btn-cancel:hover{background:#e2e8f0;color:#475569}
+.spm-modal-btn-confirm{background:#dc2626;color:#fff}
+.spm-modal-btn-confirm:hover{background:#b91c1c}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+<div class="spm-container">
+<div class="spm-card">
+<div class="spm-card-header"><h1>দোকানে পণ্য ব্যবস্থাপনা</h1><p>Master Product থেকে দোকানে পণ্য যোগ বা সরান</p></div>
+<div class="spm-card-body">
+<div class="spm-form-group">
+<label class="spm-label">দোকান নির্বাচন করুন</label>
+{% if shops %}
+<select id="shopSelect" class="spm-select">
+<option value="">নির্বাচন করুন...</option>
+{% for shop in shops %}<option value="{{ shop.id }}">{{ shop.name }} — {{ shop.moholla.name }}</option>{% endfor %}
+</select>
+{% else %}
+<div class="spm-empty" style="padding:20px;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;">
+    <p style="margin:0;color:#92400e;font-size:14px;">
+        <i class="fas fa-info-circle" style="margin-right:8px;"></i>
+        {% if is_superuser %}
+        কোনো সক্রিয় দোকান নেই। প্রথমে একটি দোকান তৈরি করুন।
+        {% else %}
+        আপনার কোনো দোকান নেই। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+</div>
+<div id="statsBox" style="display:none">
+<div class="spm-stats">
+<div class="spm-stat"><div class="spm-stat-value" id="totalStat">0</div><div class="spm-stat-label">মোট পণ্য</div></div>
+<div class="spm-stat"><div class="spm-stat-value" id="availStat">0</div><div class="spm-stat-label">যোগ করা যাবে</div></div>
+<div class="spm-stat"><div class="spm-stat-value" id="linkedStat">0</div><div class="spm-stat-label">দোকানে আছে</div></div>
+</div>
+</div>
+<div id="panelsBox" style="display:none">
+<div class="spm-grid">
+<div class="spm-panel spm-panel-add">
+<div class="spm-panel-head"><h2>যোগ করুন</h2><span class="spm-badge" id="addBadge">0</span></div>
+<div class="spm-search"><input type="text" class="spm-search-input" id="addSearch" placeholder="পণ্য খুঁজুন..."></div>
+<div class="spm-check-bar"><label><input type="checkbox" class="spm-checkbox" id="addAll"> সব নির্বাচন</label></div>
+<div class="spm-list" id="addList"></div>
+<div class="spm-panel-footer"><span class="spm-count"><strong id="addCount">0</strong> নির্বাচিত</span><button class="spm-btn spm-btn-primary" id="addBtn" disabled>যোগ করুন</button></div>
+</div>
+<div class="spm-panel spm-panel-remove">
+<div class="spm-panel-head"><h2>সরিয়ে ফেলুন</h2><span class="spm-badge" id="rmBadge">0</span></div>
+<div class="spm-search"><input type="text" class="spm-search-input" id="rmSearch" placeholder="পণ্য খুঁজুন..."></div>
+<div class="spm-check-bar"><label><input type="checkbox" class="spm-checkbox" id="rmAll"> সব নির্বাচন</label></div>
+<div class="spm-list" id="rmList"></div>
+<div class="spm-panel-footer"><span class="spm-count"><strong id="rmCount">0</strong> নির্বাচিত</span><button class="spm-btn spm-btn-danger" id="rmBtn" disabled>সরান</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="spm-toast" id="toast"></div>
+<div class="spm-loader" id="loader"><div class="spm-spinner"></div></div>
+
+<!-- Custom Confirmation Modal -->
+<div class="spm-modal-overlay" id="confirmModal">
+    <div class="spm-modal">
+        <div class="spm-modal-header">
+            <div class="spm-modal-icon danger">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="spm-modal-title">নিশ্চিত করুন</h3>
+        </div>
+        <div class="spm-modal-body">
+            <p class="spm-modal-text" id="modalText">আপনি কি নিশ্চিত?</p>
+        </div>
+        <div class="spm-modal-footer">
+            <button class="spm-modal-btn spm-modal-btn-cancel" id="modalCancel">বাতিল</button>
+            <button class="spm-modal-btn spm-modal-btn-confirm" id="modalConfirm">হ্যাঁ, সরান</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+var csrf='{{ csrf_token }}',shopId=null,addSet=new Set(),rmSet=new Set();
+var shopSelect=document.getElementById('shopSelect'),statsBox=document.getElementById('statsBox'),panelsBox=document.getElementById('panelsBox');
+var addList=document.getElementById('addList'),rmList=document.getElementById('rmList');
+var addBtn=document.getElementById('addBtn'),rmBtn=document.getElementById('rmBtn');
+var addCount=document.getElementById('addCount'),rmCount=document.getElementById('rmCount');
+var addAll=document.getElementById('addAll'),rmAll=document.getElementById('rmAll');
+var loader=document.getElementById('loader'),toastEl=document.getElementById('toast');
+var confirmModal=document.getElementById('confirmModal'),modalText=document.getElementById('modalText');
+var modalCancel=document.getElementById('modalCancel'),modalConfirm=document.getElementById('modalConfirm');
+var confirmCallback=null;
+
+// Custom Confirm Modal
+function showConfirmModal(message,onConfirm){
+modalText.textContent=message;
+confirmCallback=onConfirm;
+confirmModal.classList.add('show');
+}
+
+function hideConfirmModal(){
+confirmModal.classList.remove('show');
+confirmCallback=null;
+}
+
+modalCancel.addEventListener('click',hideConfirmModal);
+modalConfirm.addEventListener('click',function(){
+if(confirmCallback)confirmCallback();
+hideConfirmModal();
+});
+
+// Close modal on overlay click
+confirmModal.addEventListener('click',function(e){
+if(e.target===confirmModal)hideConfirmModal();
+});
+
+// Close modal on ESC key
+document.addEventListener('keydown',function(e){
+if(e.key==='Escape'&&confirmModal.classList.contains('show'))hideConfirmModal();
+});
+
+shopSelect.addEventListener('change',function(){
+shopId=this.value;
+if(shopId){statsBox.style.display='block';panelsBox.style.display='block';loadProducts();}
+else{statsBox.style.display='none';panelsBox.style.display='none';}
+});
+
+function loadProducts(){
+showLoader();
+fetch('/admin/ezygrocery/store-products-api/?shop_id='+shopId)
+.then(function(r){return r.json();})
+.then(function(d){
+hideLoader();
+document.getElementById('totalStat').textContent=d.total_master_products;
+document.getElementById('availStat').textContent=d.available_products.length;
+document.getElementById('linkedStat').textContent=d.linked_products.length;
+document.getElementById('addBadge').textContent=d.available_products.length;
+document.getElementById('rmBadge').textContent=d.linked_products.length;
+renderAddList(d.available_products);
+renderRmList(d.linked_products);
+addSet.clear();rmSet.clear();updateCounts();
+addAll.checked=false;rmAll.checked=false;
+}).catch(function(){hideLoader();showToast('ডাটা লোড সমস্যা','error');});
+}
+
+function renderAddList(arr){
+if(!arr.length){addList.innerHTML='<div class="spm-empty"><p>সব পণ্য যোগ করা আছে</p></div>';return;}
+var h='';for(var i=0;i<arr.length;i++){var p=arr[i];var img=p.image||'/static/images/no-image.png';
+h+='<div class="spm-item" data-id="'+p.id+'"><input type="checkbox" class="spm-checkbox add-check" data-id="'+p.id+'"><img src="'+img+'" class="spm-item-img"><div class="spm-item-info"><div class="spm-item-name">'+p.name+'</div><div class="spm-item-meta">'+p.category+' • '+p.sku+'</div></div><div class="spm-item-price">৳'+p.mrp+'<small>MRP</small></div></div>';}
+addList.innerHTML=h;bindAdd();
+}
+
+function renderRmList(arr){
+if(!arr.length){rmList.innerHTML='<div class="spm-empty"><p>কোনো পণ্য নেই</p></div>';return;}
+var h='';for(var i=0;i<arr.length;i++){var p=arr[i];var img=p.image||'/static/images/no-image.png';
+h+='<div class="spm-item" data-id="'+p.shop_product_id+'"><input type="checkbox" class="spm-checkbox rm-check" data-id="'+p.shop_product_id+'"><img src="'+img+'" class="spm-item-img"><div class="spm-item-info"><div class="spm-item-name">'+p.name+'</div><div class="spm-item-meta">স্টক: '+p.stock+'</div></div><div class="spm-item-price">৳'+p.selling_price+'<small>বিক্রয়</small></div></div>';}
+rmList.innerHTML=h;bindRm();
+}
+
+function bindAdd(){
+addList.querySelectorAll('.spm-item').forEach(function(el){el.addEventListener('click',function(e){if(e.target.classList.contains('spm-checkbox'))return;toggleAdd(parseInt(this.dataset.id));});});
+addList.querySelectorAll('.add-check').forEach(function(cb){cb.addEventListener('change',function(){toggleAdd(parseInt(this.dataset.id));});});
+}
+
+function bindRm(){
+rmList.querySelectorAll('.spm-item').forEach(function(el){el.addEventListener('click',function(e){if(e.target.classList.contains('spm-checkbox'))return;toggleRm(parseInt(this.dataset.id));});});
+rmList.querySelectorAll('.rm-check').forEach(function(cb){cb.addEventListener('change',function(){toggleRm(parseInt(this.dataset.id));});});
+}
+
+function toggleAdd(id){
+var item=addList.querySelector('.spm-item[data-id="'+id+'"]');
+var cb=addList.querySelector('.add-check[data-id="'+id+'"]');
+if(addSet.has(id)){addSet.delete(id);if(cb)cb.checked=false;if(item)item.classList.remove('selected');}
+else{addSet.add(id);if(cb)cb.checked=true;if(item)item.classList.add('selected');}
+updateCounts();
+}
+
+function toggleRm(id){
+var item=rmList.querySelector('.spm-item[data-id="'+id+'"]');
+var cb=rmList.querySelector('.rm-check[data-id="'+id+'"]');
+if(rmSet.has(id)){rmSet.delete(id);if(cb)cb.checked=false;if(item)item.classList.remove('selected-remove');}
+else{rmSet.add(id);if(cb)cb.checked=true;if(item)item.classList.add('selected-remove');}
+updateCounts();
+}
+
+function updateCounts(){
+addCount.textContent=addSet.size;rmCount.textContent=rmSet.size;
+addBtn.disabled=addSet.size===0;rmBtn.disabled=rmSet.size===0;
+}
+
+addAll.addEventListener('change',function(){
+var c=this.checked;
+addList.querySelectorAll('.spm-item').forEach(function(el){
+var id=parseInt(el.dataset.id);var cb=el.querySelector('.add-check');
+if(c){addSet.add(id);if(cb)cb.checked=true;el.classList.add('selected');}
+else{addSet.delete(id);if(cb)cb.checked=false;el.classList.remove('selected');}
+});updateCounts();
+});
+
+rmAll.addEventListener('change',function(){
+var c=this.checked;
+rmList.querySelectorAll('.spm-item').forEach(function(el){
+var id=parseInt(el.dataset.id);var cb=el.querySelector('.rm-check');
+if(c){rmSet.add(id);if(cb)cb.checked=true;el.classList.add('selected-remove');}
+else{rmSet.delete(id);if(cb)cb.checked=false;el.classList.remove('selected-remove');}
+});updateCounts();
+});
+
+addBtn.addEventListener('click',function(){
+if(addSet.size===0||!shopId)return;showLoader();
+fetch('/admin/ezygrocery/add-products-to-store/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({shop_id:shopId,product_ids:Array.from(addSet)})})
+.then(function(r){return r.json();}).then(function(d){hideLoader();if(d.success){showToast(d.added+'টি যোগ হয়েছে','success');loadProducts();}else showToast(d.error||'সমস্যা','error');})
+.catch(function(){hideLoader();showToast('এরর','error');});
+});
+
+rmBtn.addEventListener('click',function(){
+if(rmSet.size===0||!shopId)return;
+showConfirmModal('আপনি কি '+rmSet.size+'টি পণ্য দোকান থেকে সরাতে চান? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।',function(){
+showLoader();
+fetch('/admin/ezygrocery/remove-products-from-store/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({shop_product_ids:Array.from(rmSet)})})
+.then(function(r){return r.json();}).then(function(d){hideLoader();if(d.success){showToast(d.removed+'টি সরানো হয়েছে','success');loadProducts();}else showToast(d.error||'সমস্যা','error');})
+.catch(function(){hideLoader();showToast('এরর','error');});
+});
+});
+
+document.getElementById('addSearch').addEventListener('input',function(){filterList(addList,this.value);});
+document.getElementById('rmSearch').addEventListener('input',function(){filterList(rmList,this.value);});
+
+function filterList(list,t){t=t.toLowerCase();list.querySelectorAll('.spm-item').forEach(function(el){el.style.display=el.textContent.toLowerCase().indexOf(t)>-1?'flex':'none';});}
+function showLoader(){loader.classList.add('show');}
+function hideLoader(){loader.classList.remove('show');}
+function showToast(m,t){toastEl.textContent=m;toastEl.className='spm-toast '+t+' show';setTimeout(function(){toastEl.classList.remove('show');},2500);}
+})();
+</script>
+{% endblock %}

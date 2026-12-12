@@ -1,0 +1,1092 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ store_settings.store_name|default:"EzyGrocery" }}{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#f0fdf4',100:'#dcfce7',200:'#bbf7d0',300:'#86efac',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',800:'#166534',900:'#14532d' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Noto Sans Bengali', 'Inter', sans-serif; }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .sidebar-scroll::-webkit-scrollbar { width: 3px; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+        .modal { opacity: 0; visibility: hidden; transform: scale(0.95); transition: all 0.2s; }
+        .modal.open { opacity: 1; visibility: visible; transform: scale(1); }
+        .overlay { opacity: 0; visibility: hidden; transition: all 0.2s; }
+        .overlay.open { opacity: 1; visibility: visible; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+    <!-- CSRF Token for AJAX -->
+    {% csrf_token %}
+    <input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+    
+    <!-- Top Bar -->
+    <div class="w-full bg-primary-700 text-white text-xs">
+        <div class="max-w-screen-2xl mx-auto px-4 py-2 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <span><i class="fas fa-phone-alt mr-1.5 opacity-70"></i>{{ store_settings.contact_phone|default:"01XXX-XXXXXX" }}</span>
+                <span class="hidden md:inline"><i class="fas fa-envelope mr-1.5 opacity-70"></i>{{ store_settings.contact_email|default:"info@ezygrocery.com" }}</span>
+            </div>
+            <!-- <span><i class="fas fa-truck mr-1.5 opacity-70"></i>ফ্রি ডেলিভারি ৳500+</span> -->
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="w-full bg-white border-b sticky top-0 z-40">
+        <div class="max-w-screen-2xl mx-auto px-4 py-3 flex items-center gap-4">
+            <!-- Logo -->
+            <a href="{% url 'frontend:home' %}" class="flex items-center gap-2.5 flex-shrink-0">
+                {% if store_settings.logo %}
+                <div class="h-10 flex items-center">
+                    <img src="{{ store_settings.logo.url }}" alt="{{ store_settings.store_name }}" class="h-full w-auto object-contain">
+                </div>
+                {% else %}
+                <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary-500/30">
+                    <i class="fas fa-leaf text-white"></i>
+                </div>
+                {% endif %}
+                <span class="text-xl font-bold text-gray-800 hidden sm:block">{{ store_settings.store_name|default:"EzyGrocery" }}</span>
+            </a>
+
+            <!-- Search -->
+            <div class="flex-1 max-w-2xl hidden md:block">
+                <form action="{% url 'frontend:home' %}" method="GET" class="relative">
+                    <input type="text" name="q" placeholder="পণ্য খুঁজুন..." 
+                           class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-sm focus:outline-none focus:border-primary-500 focus:bg-white transition">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                </form>
+            </div>
+
+            <!-- Pinned Location -->
+            <div class="hidden lg:flex items-center gap-2 px-3 py-2 bg-primary-50 rounded-full cursor-pointer hover:bg-primary-100 transition relative group">
+                <i class="fas fa-thumbtack text-primary-600 text-sm"></i>
+                <span class="text-sm font-medium text-primary-700">
+                    {% if pinned_moholla_name %}
+                        {{ pinned_moholla_name }}
+                    {% else %}
+                        এলাকা পিন করুন
+                    {% endif %}
+                </span>
+                <i class="fas fa-chevron-down text-[10px] text-primary-500"></i>
+                
+                <div class="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                    <div class="p-2 border-b">
+                        <p class="text-[10px] text-gray-400 uppercase tracking-wide px-2">এলাকা সিলেক্ট করুন</p>
+                    </div>
+                    <div class="max-h-60 overflow-y-auto py-1">
+                        {% for moholla in mohollas %}
+                        <a href="?moholla={{ moholla.slug }}" 
+                           class="flex items-center justify-between gap-2 px-3 py-2 text-sm text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition {% if pinned_moholla_slug == moholla.slug %}bg-primary-50 text-primary-700{% endif %}">
+                            <span class="flex items-center gap-2">
+                                <i class="fas fa-map-pin text-gray-300 text-xs"></i>
+                                {{ moholla.name }}
+                            </span>
+                            {% if pinned_moholla_slug == moholla.slug %}
+                            <i class="fas fa-thumbtack text-yellow-500 text-xs"></i>
+                            {% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="flex items-center gap-2">
+                <a href="{% if user.is_authenticated %}{% url 'frontend:cart' %}{% else %}{% url 'frontend:login' %}?next={% url 'frontend:cart' %}{% endif %}" class="relative flex items-center gap-2 px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-full text-sm font-medium transition">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="hidden sm:inline">কার্ট</span>
+                    <span id="cart-count" class="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold {% if cart_items_count == 0 %}hidden{% endif %}">{{ cart_items_count|default:0 }}</span>
+                </a>
+                {% if user.is_authenticated %}
+                <div class="relative group">
+                    <button class="flex items-center gap-2 px-4 py-2 bg-primary-50 hover:bg-primary-100 text-primary-700 rounded-full text-sm font-medium transition">
+                        <i class="fas fa-user-circle"></i>
+                        <span class="hidden sm:inline">{{ user.first_name|default:user.email }}</span>
+                        <i class="fas fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <!-- Dropdown Menu -->
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                        <div class="py-2">
+                            <a href="{% url 'frontend:customer_profile' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                                <i class="fas fa-user w-4 text-gray-400"></i>আমার প্রোফাইল
+                            </a>
+                            {% if user.shops.exists %}
+                            <a href="{% url 'shop:dashboard' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                                <i class="fas fa-store w-4 text-primary-600"></i>দোকান ড্যাশবোর্ড
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'frontend:my_orders' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                                <i class="fas fa-shopping-bag w-4 text-gray-400"></i>আমার অর্ডার
+                            </a>
+                            <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                                <i class="fas fa-heart w-4 text-gray-400"></i>ফেভারিট
+                            </a>
+                            <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                                <i class="fas fa-cog w-4 text-gray-400"></i>সেটিংস
+                            </a>
+                            <div class="border-t my-1"></div>
+                            <a href="{% url 'frontend:logout' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition">
+                                <i class="fas fa-sign-out-alt w-4"></i>লগআউট
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <a href="{% url 'frontend:login' %}" class="flex items-center gap-2 px-4 py-2 border border-gray-200 hover:border-primary-500 hover:text-primary-600 rounded-full text-sm font-medium transition">
+                    <i class="fas fa-user"></i>
+                    <span class="hidden sm:inline">লগইন</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Mobile Search -->
+        <div class="px-4 pb-3 md:hidden">
+            <form action="{% url 'frontend:home' %}" method="GET" class="relative">
+                <input type="text" name="q" placeholder="খুঁজুন..." class="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-sm">
+                <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+            </form>
+        </div>
+    </header>
+
+    <!-- Hero Section Block (Full Width) -->
+    {% block hero %}{% endblock %}
+
+    <!-- Main Layout with Sidebar -->
+    <div class="max-w-screen-2xl mx-auto flex">
+        <!-- Sidebar - Always Visible on Desktop -->
+        <aside class="hidden lg:block w-60 flex-shrink-0 border-r border-gray-200 bg-white min-h-screen sticky top-[57px] self-start">
+            <div class="py-4">
+                <!-- Shop Info (if on shop page) -->
+                {% if shop %}
+                <div class="px-4 mb-4">
+                    <a href="{% url 'frontend:shop_detail' shop.slug %}" class="flex items-center gap-3 p-3 bg-gradient-to-r from-primary-50 to-emerald-50 rounded-xl border border-primary-100">
+                        <div class="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center overflow-hidden">
+                            {% if shop.logo %}
+                            <img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="fas fa-store text-primary-500"></i>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-gray-800 truncate">{{ shop.name }}</p>
+                            <p class="text-[10px] text-gray-500">{{ shop.moholla.name }}</p>
+                        </div>
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Categories Header -->
+                <div class="px-4 mb-3">
+                    <h3 class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">ক্যাটাগরি</h3>
+                </div>
+                
+                <!-- Categories List -->
+                <nav class="sidebar-scroll max-h-[calc(100vh-280px)] overflow-y-auto">
+                    <!-- All Products Link -->
+                    {% if shop %}
+                    <a href="{% url 'frontend:shop_detail' shop.slug %}" 
+                       class="flex items-center gap-3 px-4 py-2.5 text-[13px] text-gray-600 hover:bg-primary-50 hover:text-primary-700 border-l-2 border-transparent hover:border-primary-500 transition-all {% if not selected_category %}bg-primary-50 text-primary-700 border-primary-500 font-medium{% endif %}">
+                        <span class="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-xs {% if not selected_category %}bg-primary-100 text-primary-600{% endif %}">
+                            <i class="fas fa-border-all"></i>
+                        </span>
+                        <span class="flex-1">সব পণ্য</span>
+                    </a>
+                    {% endif %}
+                    
+                    {% for category in parent_categories %}
+                    <a href="{% if shop %}{% url 'frontend:shop_detail' shop.slug %}?category={{ category.slug }}{% else %}{% url 'frontend:home' %}?category={{ category.slug }}{% endif %}" 
+                       class="flex items-center gap-3 px-4 py-2.5 text-[13px] text-gray-600 hover:bg-primary-50 hover:text-primary-700 border-l-2 border-transparent hover:border-primary-500 transition-all {% if selected_category == category.slug %}bg-primary-50 text-primary-700 border-primary-500 font-medium{% endif %}">
+                        <span class="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-xs {% if selected_category == category.slug %}bg-primary-100 text-primary-600{% endif %}">
+                            {% if category.icon %}<i class="fas {{ category.icon }}"></i>{% else %}<i class="fas fa-folder"></i>{% endif %}
+                        </span>
+                        <span class="flex-1">{{ category.name }}</span>
+                        {% if category.children.exists %}<i class="fas fa-chevron-right text-[8px] text-gray-300"></i>{% endif %}
+                    </a>
+                    {% endfor %}
+                </nav>
+                
+                <!-- Divider -->
+                <div class="my-4 mx-4 border-t border-gray-100"></div>
+                
+                <!-- Quick Links -->
+                <div class="px-4 space-y-1">
+                    <a href="#" class="flex items-center gap-3 px-3 py-2 text-[13px] text-gray-600 hover:bg-orange-50 hover:text-orange-600 rounded-lg transition">
+                        <span class="w-7 h-7 rounded-lg bg-orange-100 flex items-center justify-center"><i class="fas fa-tag text-orange-500 text-xs"></i></span>
+                        <span>অফার</span>
+                        <span class="ml-auto bg-orange-500 text-white text-[10px] px-1.5 py-0.5 rounded font-medium">12</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-3 py-2 text-[13px] text-gray-600 hover:bg-red-50 hover:text-red-600 rounded-lg transition">
+                        <span class="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center"><i class="fas fa-heart text-red-500 text-xs"></i></span>
+                        <span>ফেভারিট</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-3 py-2 text-[13px] text-gray-600 hover:bg-yellow-50 hover:text-yellow-600 rounded-lg transition">
+                        <span class="w-7 h-7 rounded-lg bg-yellow-100 flex items-center justify-center"><i class="fas fa-bolt text-yellow-500 text-xs"></i></span>
+                        <span>ফ্ল্যাশ সেল</span>
+                    </a>
+                </div>
+                
+                <!-- Help -->
+                <div class="mx-4 mt-6 p-3 bg-gray-50 rounded-xl">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 bg-primary-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-headset text-primary-600 text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-gray-400">সাহায্য?</p>
+                            <p class="text-xs font-semibold text-gray-700">{{ store_settings.contact_phone|default:"01XXX-XXXXXX" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 min-w-0 px-4 lg:px-6 py-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Premium Footer -->
+    <footer class="bg-gray-900 text-white mt-12">
+        <!-- Newsletter Section -->
+        <div class="bg-gradient-to-r from-primary-600 to-emerald-600">
+            <div class="max-w-screen-2xl mx-auto px-4 py-10">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="text-center md:text-left">
+                        <h3 class="text-2xl font-bold mb-2">নিউজলেটার সাবস্ক্রাইব করুন</h3>
+                        <p class="text-white/80">সেরা অফার ও নতুন পণ্যের আপডেট পেতে সাবস্ক্রাইব করুন</p>
+                    </div>
+                    <div class="flex w-full md:w-auto gap-2">
+                        <input type="email" placeholder="আপনার ইমেইল" 
+                               class="flex-1 md:w-72 px-5 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:border-white/50 focus:bg-white/20 transition">
+                        <button class="px-6 py-3 bg-white text-primary-600 rounded-xl font-bold hover:bg-gray-100 transition flex items-center gap-2">
+                            <i class="fas fa-paper-plane"></i>
+                            <span class="hidden sm:inline">সাবস্ক্রাইব</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Footer -->
+        <div class="max-w-screen-2xl mx-auto px-4 py-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8">
+                <!-- Brand -->
+                <div class="col-span-2 md:col-span-4 lg:col-span-1">
+                    <a href="{% url 'frontend:home' %}" class="flex items-center gap-3 mb-4">
+                        {% if store_settings.logo %}
+                        <div class="h-12 flex items-center">
+                            <img src="{{ store_settings.logo.url }}" alt="{{ store_settings.store_name }}" class="h-full w-auto object-contain">
+                        </div>
+                        {% else %}
+                        <div class="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center shadow-lg">
+                            <i class="fas fa-leaf text-white text-xl"></i>
+                        </div>
+                        {% endif %}
+                        <span class="text-xl font-bold">{{ store_settings.store_name|default:"EzyGrocery" }}</span>
+                    </a>
+                    <p class="text-gray-400 text-sm mb-4 leading-relaxed">
+                        আপনার কাছের দোকান থেকে তাজা পণ্য, দ্রুত ডেলিভারি। বিশ্বস্ত দোকান থেকে সেরা দামে কিনুন।
+                    </p>
+                    <!-- Social Links -->
+                    <div class="flex gap-3">
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-primary-600 rounded-xl flex items-center justify-center transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-pink-600 rounded-xl flex items-center justify-center transition">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-green-600 rounded-xl flex items-center justify-center transition">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-xl flex items-center justify-center transition">
+                            <i class="fab fa-youtube"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-primary-500 rounded-full"></span>
+                        দ্রুত লিংক
+                    </h4>
+                    <ul class="space-y-3">
+                        <li><a href="{% url 'frontend:home' %}" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>হোম</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>সব দোকান</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>অফার</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>আমাদের সম্পর্কে</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>যোগাযোগ</a></li>
+                    </ul>
+                </div>
+
+                <!-- Customer Service -->
+                <div>
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-primary-500 rounded-full"></span>
+                        কাস্টমার সার্ভিস
+                    </h4>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>আমার অর্ডার</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>ট্র্যাক অর্ডার</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>রিটার্ন পলিসি</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>FAQ</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-primary-400 text-sm transition flex items-center gap-2"><i class="fas fa-chevron-right text-[8px]"></i>সাহায্য</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact -->
+                <div>
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-primary-500 rounded-full"></span>
+                        যোগাযোগ
+                    </h4>
+                    <ul class="space-y-4">
+                        <li class="flex items-start gap-3">
+                            <div class="w-9 h-9 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-phone-alt text-primary-400 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">হটলাইন</p>
+                                <p class="text-sm font-medium">{{ store_settings.contact_phone|default:"01XXX-XXXXXX" }}</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="w-9 h-9 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-envelope text-primary-400 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">ইমেইল</p>
+                                <p class="text-sm font-medium">{{ store_settings.contact_email|default:"info@ezygrocery.com" }}</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <div class="w-9 h-9 bg-gray-800 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-map-marker-alt text-primary-400 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">ঠিকানা</p>
+                                <p class="text-sm font-medium">ঢাকা, বাংলাদেশ</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- App Download -->
+                <div>
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <span class="w-1 h-5 bg-primary-500 rounded-full"></span>
+                        অ্যাপ ডাউনলোড
+                    </h4>
+                    <p class="text-gray-400 text-sm mb-4">শীঘ্রই আসছে আমাদের মোবাইল অ্যাপ</p>
+                    <div class="space-y-2">
+                        <a href="#" class="flex items-center gap-3 bg-gray-800 hover:bg-gray-700 rounded-xl p-3 transition">
+                            <i class="fab fa-google-play text-2xl text-primary-400"></i>
+                            <div>
+                                <p class="text-[10px] text-gray-500">GET IT ON</p>
+                                <p class="text-sm font-medium">Google Play</p>
+                            </div>
+                        </a>
+                        <a href="#" class="flex items-center gap-3 bg-gray-800 hover:bg-gray-700 rounded-xl p-3 transition">
+                            <i class="fab fa-apple text-2xl text-gray-300"></i>
+                            <div>
+                                <p class="text-[10px] text-gray-500">Download on the</p>
+                                <p class="text-sm font-medium">App Store</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Methods -->
+            <div class="mt-10 pt-8 border-t border-gray-800">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm text-gray-500">পেমেন্ট মেথড:</span>
+                        <div class="flex gap-2">
+                            <div class="w-12 h-8 bg-gray-800 rounded flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-pink-500">bKash</span>
+                            </div>
+                            <div class="w-12 h-8 bg-gray-800 rounded flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-orange-500">Nagad</span>
+                            </div>
+                            <div class="w-12 h-8 bg-gray-800 rounded flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-blue-500">Rocket</span>
+                            </div>
+                            <div class="w-12 h-8 bg-gray-800 rounded flex items-center justify-center">
+                                <span class="text-[10px] font-bold text-gray-400">COD</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-2 text-gray-500 text-sm">
+                            <i class="fas fa-shield-alt text-primary-500"></i>
+                            <span>নিরাপদ পেমেন্ট</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-gray-500 text-sm">
+                            <i class="fas fa-truck text-primary-500"></i>
+                            <span>দ্রুত ডেলিভারি</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Copyright -->
+        <div class="bg-gray-950">
+            <div class="max-w-screen-2xl mx-auto px-4 py-4">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+                    <p>© {{ "now"|date:"Y" }} {{ store_settings.store_name|default:"EzyGrocery" }}. সর্বস্বত্ব সংরক্ষিত।</p>
+                    <div class="flex items-center gap-4">
+                        <a href="#" class="hover:text-primary-400 transition">প্রাইভেসি পলিসি</a>
+                        <span class="text-gray-700">|</span>
+                        <a href="#" class="hover:text-primary-400 transition">টার্মস অফ সার্ভিস</a>
+                        <span class="text-gray-700">|</span>
+                        <a href="#" class="hover:text-primary-400 transition">কুকি পলিসি</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div id="login-overlay" class="overlay fixed inset-0 bg-black/50 z-50" onclick="closeLoginModal()"></div>
+    <div id="login-modal" class="modal fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm bg-white rounded-2xl shadow-2xl z-50 overflow-hidden">
+        <div class="bg-gradient-to-r from-primary-500 to-primary-600 p-6 text-white text-center">
+            <div class="w-14 h-14 bg-white/20 rounded-full mx-auto mb-3 flex items-center justify-center">
+                <i class="fas fa-user text-2xl"></i>
+            </div>
+            <h2 class="text-xl font-bold" id="modal-title">লগইন</h2>
+        </div>
+        <div class="p-5">
+            <!-- Login Form -->
+            <form id="login-form" method="POST">
+                {% csrf_token %}
+                <div id="login-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm"></div>
+                <div id="login-success" class="hidden mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-600 text-sm"></div>
+                
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">ফোন নম্বর</label>
+                    <input type="tel" name="phone" id="login-phone" placeholder="01XXXXXXXXX" required
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                </div>
+                <div class="mb-5">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">পাসওয়ার্ড</label>
+                    <div class="relative">
+                        <input type="password" name="password" id="login-password" placeholder="••••••••" required
+                               class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                        <button type="button" onclick="togglePassword('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="login-btn" class="w-full py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-lg font-medium transition flex items-center justify-center gap-2">
+                    <span>লগইন</span>
+                    <i class="fas fa-spinner fa-spin hidden" id="login-spinner"></i>
+                </button>
+            </form>
+            
+            <!-- Register Form (Hidden by default) -->
+            <form id="register-form" method="POST" class="hidden">
+                {% csrf_token %}
+                <div id="register-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm"></div>
+                <div id="register-success" class="hidden mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-600 text-sm"></div>
+                
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">নাম</label>
+                    <input type="text" name="full_name" id="register-name" placeholder="আপনার নাম" required
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">ফোন নম্বর</label>
+                    <input type="tel" name="phone" id="register-phone" placeholder="01XXXXXXXXX" required
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">পাসওয়ার্ড</label>
+                    <div class="relative">
+                        <input type="password" name="password" id="register-password" placeholder="কমপক্ষে ৬ অক্ষর" required minlength="6"
+                               class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                        <button type="button" onclick="togglePassword('register-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-5">
+                    <label class="block text-xs font-medium text-gray-500 mb-1.5">পাসওয়ার্ড নিশ্চিত করুন</label>
+                    <input type="password" name="confirm_password" id="register-confirm" placeholder="পাসওয়ার্ড আবার লিখুন" required
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
+                </div>
+                <button type="submit" id="register-btn" class="w-full py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-lg font-medium transition flex items-center justify-center gap-2">
+                    <span>রেজিস্টার</span>
+                    <i class="fas fa-spinner fa-spin hidden" id="register-spinner"></i>
+                </button>
+            </form>
+            
+            <p class="mt-4 text-center text-xs text-gray-500">
+                <span id="toggle-text">একাউন্ট নেই?</span> 
+                <button type="button" onclick="toggleAuthForm()" class="text-primary-600 font-medium hover:underline" id="toggle-btn">রেজিস্টার</button>
+            </p>
+        </div>
+        <button onclick="closeLoginModal()" class="absolute top-3 right-3 w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center text-white">
+            <i class="fas fa-times text-sm"></i>
+        </button>
+    </div>
+    
+    <!-- User Menu (for logged in users) -->
+    {% if user.is_authenticated %}
+    <div id="user-menu-overlay" class="overlay fixed inset-0 bg-black/50 z-50" onclick="closeUserMenu()"></div>
+    <div id="user-menu-modal" class="modal fixed top-20 right-4 w-64 bg-white rounded-xl shadow-2xl z-50 overflow-hidden">
+        <div class="p-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div>
+                    <p class="font-medium">{{ user.get_full_name|default:user.email }}</p>
+                    <p class="text-xs opacity-80">{{ user.email }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="py-2">
+            <a href="{% url 'frontend:customer_profile' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-user w-5 text-gray-400"></i>
+                <span>আমার প্রোফাইল</span>
+            </a>
+            {% if user.shops.exists %}
+            <a href="{% url 'shop:dashboard' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-store w-5 text-primary-600"></i>
+                <span>দোকান ড্যাশবোর্ড</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'frontend:my_orders' %}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-shopping-bag w-5 text-gray-400"></i>
+                <span>আমার অর্ডার</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-heart w-5 text-gray-400"></i>
+                <span>ফেভারিট</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-map-marker-alt w-5 text-gray-400"></i>
+                <span>ঠিকানা</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition">
+                <i class="fas fa-cog w-5 text-gray-400"></i>
+                <span>সেটিংস</span>
+            </a>
+            <div class="border-t my-2"></div>
+            <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition">
+                <i class="fas fa-sign-out-alt w-5"></i>
+                <span>লগআউট</span>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- JavaScript -->
+    <script>
+        // CSRF Token - Multiple fallback methods
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Get CSRF token from multiple sources
+        let csrftoken = getCookie('csrftoken');
+        if (!csrftoken) {
+            const hiddenInput = document.getElementById('csrf-token');
+            if (hiddenInput) csrftoken = hiddenInput.value;
+        }
+        if (!csrftoken) {
+            const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (csrfInput) csrftoken = csrfInput.value;
+        }
+        
+        // Login Modal Functions
+        function openLoginModal() {
+            document.getElementById('login-overlay').classList.add('open');
+            document.getElementById('login-modal').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeLoginModal() {
+            document.getElementById('login-overlay').classList.remove('open');
+            document.getElementById('login-modal').classList.remove('open');
+            document.body.style.overflow = '';
+            resetForms();
+        }
+        
+        // User Menu Functions
+        function openUserMenu() {
+            const overlay = document.getElementById('user-menu-overlay');
+            const modal = document.getElementById('user-menu-modal');
+            if (overlay && modal) {
+                overlay.classList.add('open');
+                modal.classList.add('open');
+            }
+        }
+        
+        function closeUserMenu() {
+            const overlay = document.getElementById('user-menu-overlay');
+            const modal = document.getElementById('user-menu-modal');
+            if (overlay && modal) {
+                overlay.classList.remove('open');
+                modal.classList.remove('open');
+            }
+        }
+        
+        // Toggle between Login and Register forms
+        function toggleAuthForm() {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const modalTitle = document.getElementById('modal-title');
+            const toggleText = document.getElementById('toggle-text');
+            const toggleBtn = document.getElementById('toggle-btn');
+            
+            if (loginForm.classList.contains('hidden')) {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                modalTitle.textContent = 'লগইন';
+                toggleText.textContent = 'একাউন্ট নেই?';
+                toggleBtn.textContent = 'রেজিস্টার';
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                modalTitle.textContent = 'রেজিস্টার';
+                toggleText.textContent = 'একাউন্ট আছে?';
+                toggleBtn.textContent = 'লগইন';
+            }
+            resetForms();
+        }
+        
+        // Toggle Password Visibility
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        // Reset Forms
+        function resetForms() {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            if (loginForm) loginForm.reset();
+            if (registerForm) registerForm.reset();
+            
+            const errorDivs = ['login-error', 'login-success', 'register-error', 'register-success'];
+            errorDivs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+        
+        // Login Form Submit
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+            loginForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const phone = document.getElementById('login-phone').value;
+                const password = document.getElementById('login-password').value;
+                const errorDiv = document.getElementById('login-error');
+                const successDiv = document.getElementById('login-success');
+                const spinner = document.getElementById('login-spinner');
+                const btn = document.getElementById('login-btn');
+                
+                spinner.classList.remove('hidden');
+                btn.disabled = true;
+                errorDiv.classList.add('hidden');
+                successDiv.classList.add('hidden');
+                
+                try {
+                    const response = await fetch('{% url "frontend:login" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrftoken
+                        },
+                        body: JSON.stringify({ phone, password })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        successDiv.textContent = data.message;
+                        successDiv.classList.remove('hidden');
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '{% url "frontend:home" %}';
+                        }, 1000);
+                    } else {
+                        errorDiv.textContent = data.message;
+                        errorDiv.classList.remove('hidden');
+                    }
+                } catch (error) {
+                    errorDiv.textContent = 'কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+                    errorDiv.classList.remove('hidden');
+                } finally {
+                    spinner.classList.add('hidden');
+                    btn.disabled = false;
+                }
+            });
+        }
+        
+        // Register Form Submit
+        const registerForm = document.getElementById('register-form');
+        if (registerForm) {
+            registerForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const fullName = document.getElementById('register-name').value;
+                const phone = document.getElementById('register-phone').value;
+                const password = document.getElementById('register-password').value;
+                const confirmPassword = document.getElementById('register-confirm').value;
+                const errorDiv = document.getElementById('register-error');
+                const successDiv = document.getElementById('register-success');
+                const spinner = document.getElementById('register-spinner');
+                const btn = document.getElementById('register-btn');
+                
+                if (password !== confirmPassword) {
+                    errorDiv.textContent = 'পাসওয়ার্ড মিলছে না';
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+                
+                spinner.classList.remove('hidden');
+                btn.disabled = true;
+                errorDiv.classList.add('hidden');
+                successDiv.classList.add('hidden');
+                
+                try {
+                    const response = await fetch('{% url "frontend:register" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrftoken
+                        },
+                        body: JSON.stringify({ full_name: fullName, phone, password })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        successDiv.textContent = data.message;
+                        successDiv.classList.remove('hidden');
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '{% url "frontend:home" %}';
+                        }, 1000);
+                    } else {
+                        errorDiv.textContent = data.message;
+                        errorDiv.classList.remove('hidden');
+                    }
+                } catch (error) {
+                    errorDiv.textContent = 'কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+                    errorDiv.classList.remove('hidden');
+                } finally {
+                    spinner.classList.add('hidden');
+                    btn.disabled = false;
+                }
+            });
+        }
+        
+        // Logout Function
+        async function logout() {
+            try {
+                const response = await fetch('{% url "frontend:logout" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken
+                    }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    window.location.href = '{% url "frontend:home" %}';
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+        
+        // Close modals on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeLoginModal();
+                closeUserMenu();
+            }
+        });
+    </script>
+    
+    <!-- Global Add to Cart Function -->
+    <script>
+        // Global Add to Cart Function - Requires Login
+        async function addToCart(productId, quantity = 1) {
+            // Check if user is logged in
+            {% if not user.is_authenticated %}
+            showToast('কার্টে যোগ করতে লগইন করুন', 'error');
+            setTimeout(() => {
+                window.location.href = '{% url "frontend:login" %}?next=' + window.location.pathname;
+            }, 1500);
+            return;
+            {% endif %}
+            
+            try {
+                const response = await fetch('{% url "frontend:add_to_cart" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        quantity: quantity
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Update cart count
+                    const cartCount = document.getElementById('cart-count');
+                    if (cartCount) {
+                        cartCount.textContent = data.cart_count;
+                        cartCount.classList.remove('hidden');
+                        cartCount.classList.add('animate-bounce');
+                        setTimeout(() => cartCount.classList.remove('animate-bounce'), 500);
+                    }
+                    showToast(data.message, 'success');
+                } else {
+                    if (data.login_required) {
+                        showToast('লগইন করুন', 'error');
+                        setTimeout(() => {
+                            window.location.href = '{% url "frontend:login" %}?next=' + window.location.pathname;
+                        }, 1500);
+                    } else {
+                        showToast(data.message || 'কার্টে যোগ করা যায়নি', 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Add to cart error:', error);
+                showToast('কিছু সমস্যা হয়েছে', 'error');
+            }
+        }
+        
+        // Global Toast Function
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-4 right-4 px-5 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 text-sm font-medium transition-all transform ${type === 'success' ? 'bg-gradient-to-r from-primary-500 to-emerald-500 text-white' : 'bg-gradient-to-r from-red-500 to-pink-500 text-white'}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('opacity-100'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        // Quantity Control Functions
+        function decreaseQty(inputId) {
+            const input = document.getElementById(inputId);
+            if (input && parseInt(input.value) > 1) {
+                input.value = parseInt(input.value) - 1;
+            }
+        }
+        
+        function increaseQty(inputId, maxStock) {
+            const input = document.getElementById(inputId);
+            if (input && parseInt(input.value) < maxStock) {
+                input.value = parseInt(input.value) + 1;
+            }
+        }
+        
+        function addToCartWithQty(productId, inputId) {
+            const input = document.getElementById(inputId);
+            const quantity = input ? parseInt(input.value) : 1;
+            addToCart(productId, quantity);
+        }
+    </script>
+    
+    <!-- Map Modal JavaScript (Global) -->
+    <script>
+    // Global variables for map
+    let mapLat = 23.8103;
+    let mapLng = 90.4125;
+    
+    // Open Map Modal
+    function openMapModal() {
+        const modal = document.getElementById('map-modal');
+        if (modal) {
+            modal.style.display = 'flex';
+            console.log('Modal opened!');
+        }
+    }
+    
+    // Close Map Modal
+    function closeMapModal() {
+        const modal = document.getElementById('map-modal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+    
+    // Toggle Manual Entry
+    function toggleManual() {
+        const manual = document.getElementById('manual-entry');
+        if (manual) {
+            if (manual.classList.contains('hidden')) {
+                manual.classList.remove('hidden');
+            } else {
+                manual.classList.add('hidden');
+            }
+        }
+    }
+    
+    // Update Map Iframe
+    function updateMapIframe() {
+        const iframe = document.getElementById('map-iframe');
+        const coords = document.getElementById('map-coords');
+        if (iframe) {
+            iframe.src = `https://www.google.com/maps?q=${mapLat},${mapLng}&z=15&output=embed`;
+        }
+        if (coords) {
+            coords.textContent = `Location: ${mapLat.toFixed(6)}, ${mapLng.toFixed(6)}`;
+        }
+    }
+    
+    // Use GPS
+    function useGPS() {
+        if (!navigator.geolocation) {
+            alert('Your browser does not support GPS');
+            return;
+        }
+        
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                mapLat = position.coords.latitude;
+                mapLng = position.coords.longitude;
+                updateMapIframe();
+                alert('GPS location detected!');
+            },
+            function(error) {
+                alert('Could not get GPS location.');
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+    
+    // Confirm Map Location
+    function confirmMapLocation() {
+        setLocation(mapLat, mapLng);
+        closeMapModal();
+    }
+    
+    // Set Manual Location
+    function setManualLocation() {
+        const lat = parseFloat(document.getElementById('manual-lat').value);
+        const lng = parseFloat(document.getElementById('manual-lng').value);
+        
+        if (isNaN(lat) || isNaN(lng)) {
+            alert('Please enter valid numbers');
+            return;
+        }
+        
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            alert('Invalid coordinates');
+            return;
+        }
+        
+        setLocation(lat, lng);
+        const manual = document.getElementById('manual-entry');
+        if (manual) manual.classList.add('hidden');
+    }
+    
+    // Set Location Function
+    function setLocation(lat, lng) {
+        const latInput = document.getElementById('customer_latitude');
+        const lngInput = document.getElementById('customer_longitude');
+        const display = document.getElementById('location-display');
+        const coords = document.getElementById('location-coords');
+        
+        if (latInput) latInput.value = lat;
+        if (lngInput) lngInput.value = lng;
+        if (display) display.classList.remove('hidden');
+        if (coords) coords.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+        
+        // Calculate delivery charge if on checkout page
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (csrftoken) {
+            fetch('{% url "frontend:ajax_calculate_delivery_charge" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken.value
+                },
+                body: JSON.stringify({
+                    customer_latitude: lat,
+                    customer_longitude: lng
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const subtotalEl = document.getElementById('subtotal-amount');
+                const chargeEl = document.getElementById('delivery-charge');
+                const totalEl = document.getElementById('total-amount');
+                const badgeEl = document.getElementById('distance-badge');
+                
+                if (subtotalEl && chargeEl && totalEl) {
+                    const subtotal = parseFloat(subtotalEl.textContent.replace('৳', ''));
+                    chargeEl.innerHTML = `৳${data.delivery_charge}`;
+                    
+                    if (data.distance && badgeEl) {
+                        badgeEl.textContent = `${data.distance} km`;
+                        badgeEl.classList.remove('hidden');
+                    }
+                    
+                    const total = subtotal + data.delivery_charge;
+                    totalEl.textContent = `৳${total.toFixed(2)}`;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+    }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
