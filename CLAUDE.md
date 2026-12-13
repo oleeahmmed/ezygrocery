@@ -39,7 +39,7 @@ Setup if `.venv` is missing: `python3 -m venv .venv && .venv/bin/pip install -r 
 | Template site | `frontend_views.py` + `templates/frontend/` (+ `includes/`) | styles in `static/ezy/ezy.css` (no Tailwind); base.html = layout + `EZY` JS helpers |
 | Shop dashboard (templates) | `shop_views.py` + `templates/shop_dashboard/` | extends `templates/panel/base.html` (app shell: sidebar desktop, bottom tabs mobile) |
 | Rider web app | `rider_views.py`, `rider_urls.py` (`/rider/`) + `templates/rider/` | same panel shell; status via OrderService |
-| Next.js storefront | `web/` (`app/` routes, `components/Store.js` state, `app/globals.css`) | customer flow moholla → shop → bag; `corepack pnpm dev` (no npm on this machine); see `web/README.md` |
+| Next.js storefront | separate repo `../ezygrocery-nextjs` (oleeahmmed/ezygrocery-nextjs) | customer flow moholla → shop → bag; `corepack pnpm dev` (no npm on this machine); see its README.md |
 | Admin | `admin.py` (1712 lines), `admin_views.py` | django-unfold |
 | WebSocket | `consumers.py`, `routing.py`, `ws_auth.py` | needs ASGI; not running on Passenger |
 

@@ -13,8 +13,6 @@ tmp/
 db.sqlite3.bak*
 *.bak-*
 
-# Next.js storefront lives in its own repo (oleeahmmed/ezygrocery-nextjs)
-web/
 node_modules/
 .env.*
 !.env.example

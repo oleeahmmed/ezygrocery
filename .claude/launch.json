@@ -15,7 +15,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "cd web && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@9.15.0 dev"
+        "cd ../ezygrocery-nextjs && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@9.15.0 dev"
       ],
       "port": 3000
     }
