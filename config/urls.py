@@ -23,6 +23,7 @@ urlpatterns = [
     
     # Shop Owner Dashboard
     path('shop-dashboard/', include('ezygrocery.shop_urls')),
+    path('rider/', include('ezygrocery.rider_urls')),
     
     # REST API
     path('api/v1/', include('ezygrocery.api.urls')),

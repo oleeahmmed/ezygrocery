@@ -53,7 +53,13 @@ def categories_processor(request):
     """Add active categories to context"""
     try:
         categories = Category.objects.filter(is_active=True)[:10]
-        return {'categories': categories}
+        rail_categories = Category.objects.filter(
+            parent__isnull=True, is_active=True
+        ).prefetch_related('children').order_by('serial', 'name')
+        from .models import Moholla
+        header_mohollas = Moholla.objects.filter(is_active=True).order_by('serial', 'name')
+        return {'categories': categories, 'rail_categories': rail_categories,
+                'header_mohollas': header_mohollas}
     except:
         return {'categories': []}
 

@@ -10,6 +10,7 @@ app_name = 'frontend'
 
 urlpatterns = [
     path('', frontend_views.home, name='home'),
+    path('manifest.webmanifest', frontend_views.web_manifest, name='manifest'),
     path('shop/<slug:slug>/', frontend_views.shop_detail, name='shop_detail'),
     path('category/<slug:slug>/', frontend_views.category_products, name='category'),
     path('shop/<slug:shop_slug>/product/<slug:product_slug>/', frontend_views.product_detail, name='product_detail'),

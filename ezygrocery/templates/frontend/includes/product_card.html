@@ -1,0 +1,22 @@
+{# Product card. Expects `p` = ShopProduct; optional `show_shop`. #}
+{% with mp=p.master_product %}
+<article class="p-card{% if p.is_out_of_stock %} is-out{% endif %}">
+  <div class="p-top">
+    <a class="p-media" href="{% url 'frontend:product_detail' p.shop.slug mp.slug %}" tabindex="-1" aria-hidden="true">
+      {% if p.product_image %}<img src="{{ p.product_image }}" alt="" loading="lazy">{% else %}<span class="ph"><i class="fa-solid fa-basket-shopping"></i></span>{% endif %}
+    </a>
+    {% if p.is_on_sale %}<span class="p-badge">{{ p.discount_percentage|floatformat:0 }}% OFF</span>{% elif p.is_featured %}<span class="p-badge pop"><i class="fa-solid fa-star"></i>Popular</span>{% endif %}
+    {% if p.is_out_of_stock %}
+      <span class="p-out">Out of stock</span>
+    {% else %}
+      <button type="button" class="p-add" data-add="{{ p.id }}" data-qty="{{ mp.min_order_qty|default:1|stringformat:'s' }}" aria-label="Add {{ mp.name }} to cart"><i class="fa-solid fa-plus"></i>Add</button>
+    {% endif %}
+  </div>
+  <div class="p-body">
+    <div class="p-price"><b>৳{{ p.final_price|floatformat:"-2" }}</b>{% if p.is_on_sale %}<s>৳{{ p.selling_price|floatformat:"-2" }}</s>{% endif %}</div>
+    <a class="p-name" href="{% url 'frontend:product_detail' p.shop.slug mp.slug %}">{{ mp.name }}</a>
+    <span class="p-unit">{% if mp.sale_mode == 'weight' %}Per kg{% else %}{{ mp.weight|default:"1 pc" }}{% endif %}</span>
+    {% if show_shop %}<span class="p-meta"><i class="fa-solid fa-store"></i>{{ p.shop.name }}</span>{% endif %}
+  </div>
+</article>
+{% endwith %}

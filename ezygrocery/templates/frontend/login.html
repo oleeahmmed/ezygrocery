@@ -1,78 +1,24 @@
-{% extends 'frontend/base.html' %}
-{% load static %}
-
-{% block title %}লগইন - {{ store_settings.store_name }}{% endblock %}
-
+{% extends "frontend/base.html" %}
+{% block title %}Sign in · {{ STORE_NAME|default:"Ezygrocery" }}{% endblock %}
+{% block main_class %}{% endblock %}
+{% block messages %}{% endblock %}
+{% block app_title %}Sign in{% endblock %}
 {% block content %}
-<div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full space-y-8">
-        <div>
-            <div class="mx-auto h-16 w-16 bg-gradient-to-br from-primary-500 to-primary-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/30">
-                <i class="fas fa-leaf text-white text-2xl"></i>
-            </div>
-            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
-                আপনার একাউন্টে লগইন করুন
-            </h2>
-            <p class="mt-2 text-center text-sm text-gray-600">
-                অথবা
-                <a href="{% url 'frontend:register' %}" class="font-medium text-primary-600 hover:text-primary-500">
-                    নতুন একাউন্ট তৈরি করুন
-                </a>
-            </p>
-        </div>
-        
-        {% if messages %}
-        <div class="rounded-md bg-red-50 p-4">
-            <div class="flex">
-                <div class="flex-shrink-0">
-                    <i class="fas fa-exclamation-circle text-red-400"></i>
-                </div>
-                <div class="ml-3">
-                    {% for message in messages %}
-                    <p class="text-sm font-medium text-red-800">{{ message }}</p>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <form class="mt-8 space-y-6" method="POST">
-            {% csrf_token %}
-            <div class="rounded-md shadow-sm -space-y-px">
-                <div>
-                    <label for="username" class="sr-only">ইমেইল বা ফোন নম্বর</label>
-                    <input id="username" name="username" type="text" required 
-                           class="appearance-none rounded-t-xl relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm" 
-                           placeholder="ইমেইল বা ফোন নম্বর">
-                </div>
-                <div>
-                    <label for="password" class="sr-only">পাসওয়ার্ড</label>
-                    <input id="password" name="password" type="password" required 
-                           class="appearance-none rounded-b-xl relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-primary-500 focus:border-primary-500 focus:z-10 sm:text-sm" 
-                           placeholder="পাসওয়ার্ড">
-                </div>
-            </div>
-
-            <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                    <input id="remember-me" name="remember-me" type="checkbox" 
-                           class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded">
-                    <label for="remember-me" class="ml-2 block text-sm text-gray-900">
-                        মনে রাখুন
-                    </label>
-                </div>
-            </div>
-
-            <div>
-                <button type="submit" 
-                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition">
-                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
-                        <i class="fas fa-sign-in-alt text-primary-500 group-hover:text-primary-400"></i>
-                    </span>
-                    লগইন করুন
-                </button>
-            </div>
-        </form>
+<section class="auth">
+  {% include "frontend/includes/auth_art.html" %}
+  <div class="auth-panel">
+    <div class="auth-box">
+      <h1>Welcome back</h1>
+      <p class="sub">Sign in with your email or phone number.</p>
+      {% if messages %}<div class="messages">{% for m in messages %}<div class="notice {% if m.tags == 'success' %}green{% else %}red{% endif %}"><i class="fa-solid fa-circle-info"></i>{{ m }}</div>{% endfor %}</div>{% endif %}
+      <form method="post" class="form" action="{% url 'frontend:login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">
+        {% csrf_token %}
+        <div class="field"><label for="username">Email or phone</label><input id="username" name="username" value="{{ request.POST.username|default:'' }}" required autocomplete="username" autofocus placeholder="you@example.com or 01XXXXXXXXX"></div>
+        <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <button type="submit" class="btn btn-primary btn-block" style="height:50px">Sign in <i class="fa-solid fa-arrow-right"></i></button>
+      </form>
+      <p class="muted" style="text-align:center;margin-top:22px">New here? <a class="link-more" href="{% url 'frontend:register' %}">Create an account</a></p>
     </div>
-</div>
+  </div>
+</section>
 {% endblock %}

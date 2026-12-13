@@ -1,0 +1,86 @@
+{% load static %}<!DOCTYPE html>
+{# Shared app shell for the shop owner and rider panels: sidebar on desktop, app bar + bottom tabs on phones. #}
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% block page_title %}{% endblock %} · {% block panel_name %}{% endblock %}{% endblock %}</title>
+  <meta name="theme-color" content="#047857">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="{% url 'frontend:manifest' %}">
+  <link rel="icon" href="{% static 'ezy/icon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'ezy/icon-192.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="{% static 'ezy/ezy.css' %}?v=7">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% csrf_token %}
+<div class="panel">
+  <aside class="side">
+    <a class="brand" href="{% block home_url %}/{% endblock %}"><span class="brand-mark"><i class="fa-solid {% block panel_icon %}fa-store{% endblock %}"></i></span>{% block brand %}{{ STORE_NAME|default:"Ezygrocery" }}{% endblock %}</a>
+    <nav>{% block side_nav %}{% endblock %}</nav>
+    <div class="who">{% block side_footer %}<b>{{ user.get_full_name|default:user.email }}</b><div class="muted">{{ user.email }}</div>{% endblock %}
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <a class="btn btn-outline btn-sm" style="flex:1" href="{% url 'frontend:home' %}"><i class="fa-solid fa-store"></i>Store</a>
+        <form method="post" action="{% url 'frontend:logout' %}" style="flex:1">{% csrf_token %}<button class="btn btn-outline btn-sm btn-block" type="submit" title="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button></form>
+      </div>
+    </div>
+  </aside>
+
+  <div class="panel-main">
+    <header class="panel-top">
+      {% block back %}{% endblock %}
+      <h1>{% block heading %}{% block page_title_inner %}{% endblock %}{% endblock %}</h1>
+      {% block top_actions %}{% endblock %}
+    </header>
+    <main class="panel-body">
+      {% if messages %}<div class="messages">{% for m in messages %}<div class="notice {% if m.tags == 'success' %}green{% elif m.tags == 'error' %}red{% endif %}"><i class="fa-solid fa-circle-info"></i>{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<nav class="panel-tabs" aria-label="Main">{% block tabs %}{% endblock %}</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+window.EZY = {
+  csrf: document.querySelector('[name=csrfmiddlewaretoken]').value,
+  toast(msg, ok = true) {
+    const t = document.createElement('div');
+    t.className = 'toast ' + (ok ? 'ok' : 'bad');
+    t.innerHTML = '<i class="fa-solid ' + (ok ? 'fa-circle-check' : 'fa-circle-exclamation') + '"></i><span></span>';
+    t.querySelector('span').textContent = msg;
+    document.getElementById('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+};
+/* Forms marked data-ajax post in the background, then reload (status buttons etc.). */
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-ajax]');
+  if (!f) return;
+  e.preventDefault();
+  const btn = e.submitter, ask = (btn && btn.dataset.confirm) || f.dataset.confirm;
+  if (ask && !confirm(ask)) return;
+  const data = new FormData(f);
+  if (btn && btn.name) data.append(btn.name, btn.value);
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch(f.action, { method: 'POST', body: data, headers: { 'X-CSRFToken': EZY.csrf, 'X-Requested-With': 'fetch' } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.success === false) throw new Error(d.error || d.message || 'Something went wrong');
+    EZY.toast(d.message || 'Saved');
+    setTimeout(() => location.reload(), 500);
+  } catch (err) { EZY.toast(err.message, false); if (btn) btn.disabled = false; }
+});
+document.querySelectorAll('[data-step]').forEach(btn => btn.addEventListener('click', () => {
+  const input = btn.parentElement.querySelector('input'), step = Number(input.step) || 1;
+  input.value = Math.max(0, Math.round((Number(input.value) + step * Number(btn.dataset.step)) * 1000) / 1000);
+}));
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,11 @@
+{% extends "rider/base.html" %}
+{% block page_title %}History{% endblock %}
+{% block page_heading %}Delivery history{% endblock %}
+{% block content %}
+{% for o in orders %}
+  <div class="otile">
+    <div class="top"><b>{{ o.shop.name }}</b><span class="amt">৳ {{ o.total_amount|floatformat:"-2" }}</span></div>
+    <div class="meta"><span><i class="fa-regular fa-calendar"></i> {{ o.updated_at|date:"d M, h:i A" }}</span><span>#{{ o.order_number }}</span><span>{{ o.get_payment_method_display }}</span></div>
+  </div>
+{% empty %}<div class="card empty"><div class="ico"><i class="fa-solid fa-clock-rotate-left"></i></div><h3>No deliveries yet</h3><p>Completed deliveries show up here.</p></div>{% endfor %}
+{% endblock %}

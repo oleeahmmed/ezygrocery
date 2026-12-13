@@ -102,6 +102,16 @@ class ShopDetailSerializer(serializers.ModelSerializer):
         return obj.total_orders()
 
 
+class PublicShopDetailSerializer(ShopDetailSerializer):
+    """Shop page for anyone: no owner account data, email or order volume."""
+
+    class Meta(ShopDetailSerializer.Meta):
+        fields = [
+            f for f in ShopDetailSerializer.Meta.fields
+            if f not in ('owner', 'owner_name', 'email', 'total_orders')
+        ]
+
+
 class CategorySerializer(serializers.ModelSerializer):
     product_count = serializers.SerializerMethodField()
     parent_slug = serializers.CharField(source='parent.slug', read_only=True, default=None)

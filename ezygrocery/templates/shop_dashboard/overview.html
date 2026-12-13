@@ -1,244 +1,49 @@
-{% extends 'shop_dashboard/base.html' %}
-
-{% block title %}ড্যাশবোর্ড{% endblock %}
-
+{% extends "shop_dashboard/base.html" %}
+{% block page_title %}Overview{% endblock %}
+{% block page_heading %}{{ shop.name }}{% endblock %}
 {% block content %}
-<!-- Page Header -->
-<div class="mb-6">
-    <h1 class="text-3xl font-bold text-gray-800">ড্যাশবোর্ড</h1>
-    <p class="text-gray-600 mt-1">আপনার দোকানের সারসংক্ষেপ</p>
+{% if not shop.is_verified %}<div class="notice" style="margin-bottom:16px"><i class="fa-solid fa-triangle-exclamation"></i>Your shop is not verified yet, so customers cannot see it. Admin will verify it soon.</div>{% endif %}
+<div class="stats">
+  <div class="stat hero-stat"><div class="k"><i class="fa-solid fa-bangladeshi-taka-sign"></i>Today's sales</div><div class="v">৳ {{ today_sales|floatformat:"-2" }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-receipt"></i>Today's orders</div><div class="v">{{ today_orders }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-calendar-week"></i>This week</div><div class="v">৳ {{ week_sales|floatformat:"-2" }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-box"></i>Products</div><div class="v">{{ total_products }}</div></div>
 </div>
 
-<!-- Stats Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-    <!-- Total Orders -->
-    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm text-gray-600 mb-1">মোট অর্ডার</p>
-                <p class="text-3xl font-bold text-gray-800">{{ total_orders }}</p>
-                <p class="text-xs text-blue-600 mt-1">
-                    <i class="fas fa-arrow-up"></i> আজ +{{ today_orders }}
-                </p>
-            </div>
-            <div class="bg-blue-100 rounded-full p-3">
-                <i class="fas fa-shopping-cart text-2xl text-blue-600"></i>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Total Sales -->
-    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm text-gray-600 mb-1">মোট বিক্রয়</p>
-                <p class="text-3xl font-bold text-gray-800">৳{{ total_sales }}</p>
-                <p class="text-xs text-green-600 mt-1">
-                    <i class="fas fa-arrow-up"></i> আজ ৳{{ today_sales }}
-                </p>
-            </div>
-            <div class="bg-green-100 rounded-full p-3">
-                <i class="fas fa-dollar-sign text-2xl text-green-600"></i>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Total Products -->
-    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-purple-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm text-gray-600 mb-1">মোট পণ্য</p>
-                <p class="text-3xl font-bold text-gray-800">{{ total_products }}</p>
-                <p class="text-xs text-purple-600 mt-1">
-                    <i class="fas fa-exclamation-triangle"></i> {{ low_stock_products.count }} কম স্টক
-                </p>
-            </div>
-            <div class="bg-purple-100 rounded-full p-3">
-                <i class="fas fa-box text-2xl text-purple-600"></i>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Pending Orders -->
-    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-orange-500">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm text-gray-600 mb-1">পেন্ডিং অর্ডার</p>
-                <p class="text-3xl font-bold text-gray-800">{{ pending_orders }}</p>
-                <p class="text-xs text-orange-600 mt-1">
-                    <i class="fas fa-clock"></i> অ্যাকশন প্রয়োজন
-                </p>
-            </div>
-            <div class="bg-orange-100 rounded-full p-3">
-                <i class="fas fa-hourglass-half text-2xl text-orange-600"></i>
-            </div>
-        </div>
-    </div>
+<div class="section" style="margin-top:22px">
+  <div class="seg">
+    <a href="{% url 'shop:orders' %}?status=pending" class="on">Pending <span class="n">{{ pending_orders }}</span></a>
+    <a href="{% url 'shop:orders' %}?status=processing">Processing <span class="n">{{ processing_orders }}</span></a>
+    <a href="{% url 'shop:orders' %}?status=delivered">Delivered <span class="n">{{ delivered_orders }}</span></a>
+    <a href="{% url 'shop:orders' %}?status=cancelled">Cancelled <span class="n">{{ cancelled_orders }}</span></a>
+  </div>
 </div>
 
-<!-- Order Status Overview -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-    <!-- Order Status Chart -->
-    <div class="lg:col-span-2 bg-white rounded-lg shadow p-6">
-        <h2 class="text-xl font-bold text-gray-800 mb-4">অর্ডার স্ট্যাটাস</h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="text-center p-4 bg-yellow-50 rounded-lg">
-                <p class="text-3xl font-bold text-yellow-600">{{ pending_orders }}</p>
-                <p class="text-sm text-gray-600 mt-1">পেন্ডিং</p>
-            </div>
-            <div class="text-center p-4 bg-blue-50 rounded-lg">
-                <p class="text-3xl font-bold text-blue-600">{{ processing_orders }}</p>
-                <p class="text-sm text-gray-600 mt-1">প্রসেসিং</p>
-            </div>
-            <div class="text-center p-4 bg-green-50 rounded-lg">
-                <p class="text-3xl font-bold text-green-600">{{ delivered_orders }}</p>
-                <p class="text-sm text-gray-600 mt-1">ডেলিভার্ড</p>
-            </div>
-            <div class="text-center p-4 bg-red-50 rounded-lg">
-                <p class="text-3xl font-bold text-red-600">{{ cancelled_orders }}</p>
-                <p class="text-sm text-gray-600 mt-1">বাতিল</p>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Weekly Stats -->
-    <div class="bg-white rounded-lg shadow p-6">
-        <h2 class="text-xl font-bold text-gray-800 mb-4">এই সপ্তাহ</h2>
-        <div class="space-y-4">
-            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                <div>
-                    <p class="text-sm text-gray-600">অর্ডার</p>
-                    <p class="text-2xl font-bold text-blue-600">{{ week_orders }}</p>
-                </div>
-                <i class="fas fa-shopping-cart text-3xl text-blue-400"></i>
-            </div>
-            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                <div>
-                    <p class="text-sm text-gray-600">বিক্রয়</p>
-                    <p class="text-2xl font-bold text-green-600">৳{{ week_sales }}</p>
-                </div>
-                <i class="fas fa-dollar-sign text-3xl text-green-400"></i>
-            </div>
-        </div>
-    </div>
+<div class="two-col" style="margin-top:22px">
+  <section>
+    <div class="section-head"><div><h2>Recent orders</h2></div><a class="link-more" href="{% url 'shop:orders' %}">All orders <i class="fa-solid fa-arrow-right"></i></a></div>
+    {% for o in recent_orders %}{% include "shop_dashboard/_order_tile.html" %}{% empty %}
+      <div class="card empty"><div class="ico"><i class="fa-solid fa-receipt"></i></div><h3>No orders yet</h3><p>New orders appear here.</p></div>
+    {% endfor %}
+  </section>
+  <aside style="display:grid;gap:18px">
+    <section>
+      <div class="section-head"><div><h2>Low stock</h2></div><a class="link-more" href="{% url 'shop:products' %}?stock=low">See all</a></div>
+      <div class="list">
+        {% for p in low_stock_products %}
+          <a class="row-link" href="{% url 'shop:edit_product' p.id %}"><span class="ico" style="background:var(--amber-50);color:#b45309"><i class="fa-solid fa-box-open"></i></span><span class="grow"><b>{{ p.master_product.name|truncatechars:34 }}</b><small>{{ p.stock|floatformat:"-3" }} left</small></span><i class="fa-solid fa-chevron-right chev"></i></a>
+        {% empty %}<div class="row-link"><span class="ico"><i class="fa-solid fa-check"></i></span><span class="grow">All products are in stock</span></div>{% endfor %}
+      </div>
+    </section>
+    {% if top_products %}
+    <section>
+      <div class="section-head"><div><h2>Top sellers (30 days)</h2></div></div>
+      <div class="list">
+        {% for p in top_products %}<div class="row-link"><span class="ico">{{ forloop.counter }}</span><span class="grow"><b>{{ p.master_product.name|truncatechars:34 }}</b><small>{{ p.total_sold|floatformat:"-3" }} sold</small></span></div>{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <div class="stat"><div class="k"><i class="fa-solid fa-sack-dollar"></i>Total delivered sales</div><div class="v">৳ {{ total_sales|floatformat:"-2" }}</div><div class="muted" style="font-size:13px;margin-top:4px">{{ total_orders }} orders all time</div></div>
+  </aside>
 </div>
-
-<!-- Recent Orders & Low Stock -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- Recent Orders -->
-    <div class="bg-white rounded-lg shadow">
-        <div class="p-6 border-b border-gray-200">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-bold text-gray-800">সাম্প্রতিক অর্ডার</h2>
-                <a href="{% url 'shop:orders' %}" class="text-sm text-primary-600 hover:text-primary-700">
-                    সব দেখুন <i class="fas fa-arrow-right ml-1"></i>
-                </a>
-            </div>
-        </div>
-        <div class="p-6">
-            {% if recent_orders %}
-            <div class="space-y-3">
-                {% for order in recent_orders %}
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
-                    <div class="flex-1">
-                        <p class="font-medium text-gray-800">#{{ order.order_number }}</p>
-                        <p class="text-sm text-gray-600">{{ order.full_name }}</p>
-                        <p class="text-xs text-gray-500">{{ order.created_at|date:"d M, Y h:i A" }}</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="font-bold text-gray-800">৳{{ order.total_amount }}</p>
-                        <span class="inline-block px-2 py-1 text-xs rounded-full
-                            {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
-                            {% elif order.status == 'processing' %}bg-blue-100 text-blue-800
-                            {% elif order.status == 'delivered' %}bg-green-100 text-green-800
-                            {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
-                            {% endif %}">
-                            {{ order.get_status_display }}
-                        </span>
-                    </div>
-                    <a href="{% url 'shop:order_detail' order.id %}" class="ml-3 text-primary-600 hover:text-primary-700">
-                        <i class="fas fa-eye"></i>
-                    </a>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-8 text-gray-500">
-                <i class="fas fa-inbox text-4xl mb-3 opacity-50"></i>
-                <p>কোনো অর্ডার নেই</p>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-    
-    <!-- Low Stock Alerts -->
-    <div class="bg-white rounded-lg shadow">
-        <div class="p-6 border-b border-gray-200">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-bold text-gray-800">কম স্টক সতর্কতা</h2>
-                <a href="{% url 'shop:products' %}?stock=low" class="text-sm text-primary-600 hover:text-primary-700">
-                    সব দেখুন <i class="fas fa-arrow-right ml-1"></i>
-                </a>
-            </div>
-        </div>
-        <div class="p-6">
-            {% if low_stock_products %}
-            <div class="space-y-3">
-                {% for product in low_stock_products %}
-                <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                    <div class="flex items-center gap-3 flex-1">
-                        {% if product.master_product.image %}
-                        <img src="{{ product.master_product.image.url }}" alt="{{ product.master_product.name }}" class="w-12 h-12 rounded object-cover">
-                        {% else %}
-                        <div class="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
-                            <i class="fas fa-image text-gray-400"></i>
-                        </div>
-                        {% endif %}
-                        <div class="flex-1">
-                            <p class="font-medium text-gray-800 text-sm">{{ product.master_product.name }}</p>
-                            <p class="text-xs text-gray-600">স্টক: {{ product.stock }}</p>
-                        </div>
-                    </div>
-                    <a href="{% url 'shop:edit_product' product.id %}" class="px-3 py-1 bg-orange-500 text-white text-xs rounded hover:bg-orange-600">
-                        আপডেট
-                    </a>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-8 text-gray-500">
-                <i class="fas fa-check-circle text-4xl mb-3 text-green-500 opacity-50"></i>
-                <p>সব পণ্যের স্টক ভালো আছে</p>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-</div>
-
-<!-- Top Selling Products (if available) -->
-{% if top_products %}
-<div class="mt-6 bg-white rounded-lg shadow">
-    <div class="p-6 border-b border-gray-200">
-        <h2 class="text-xl font-bold text-gray-800">সবচেয়ে বেশি বিক্রিত পণ্য (এই মাস)</h2>
-    </div>
-    <div class="p-6">
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-            {% for product in top_products %}
-            <div class="text-center p-4 bg-gray-50 rounded-lg">
-                {% if product.master_product.image %}
-                <img src="{{ product.master_product.image.url }}" alt="{{ product.master_product.name }}" class="w-20 h-20 mx-auto rounded object-cover mb-2">
-                {% else %}
-                <div class="w-20 h-20 mx-auto bg-gray-200 rounded flex items-center justify-center mb-2">
-                    <i class="fas fa-image text-gray-400 text-2xl"></i>
-                </div>
-                {% endif %}
-                <p class="text-sm font-medium text-gray-800 line-clamp-2 mb-1">{{ product.master_product.name }}</p>
-                <p class="text-xs text-gray-600">বিক্রিত: {{ product.total_sold }}</p>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-
 {% endblock %}

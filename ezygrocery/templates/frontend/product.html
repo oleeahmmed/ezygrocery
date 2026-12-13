@@ -1,543 +1,115 @@
-{% extends 'frontend/base.html' %}
-{% load static %}
-
-{% block title %}{{ product.master_product.name }} - {{ shop.name }}{% endblock %}
-
-{% block hero %}
-<div class="w-full relative overflow-hidden">
-    <div class="absolute inset-0 bg-gradient-to-br from-primary-600 via-primary-500 to-emerald-500"></div>
-    <div class="absolute inset-0 opacity-10"
-        style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cg fill=&quot;none&quot; fill-rule=&quot;evenodd&quot;%3E%3Cg fill=&quot;%23ffffff&quot; fill-opacity=&quot;1&quot;%3E%3Cpath d=&quot;M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z&quot;/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');">
-    </div>
-    <div class="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
-    <div class="relative max-w-screen-2xl mx-auto px-4 py-6">
-        <nav class="flex items-center gap-2 text-white/70 text-sm flex-wrap">
-            <a href="{% url 'frontend:home' %}" class="hover:text-white transition"><i class="fas fa-home"></i></a>
-            <i class="fas fa-chevron-right text-[10px]"></i>
-            <a href="{% url 'frontend:shop_detail' shop.slug %}" class="hover:text-white transition">{{ shop.name }}</a>
-            <i class="fas fa-chevron-right text-[10px]"></i>
-            <span class="text-white truncate max-w-[200px]">{{ product.master_product.name }}</span>
-        </nav>
-    </div>
-    <div class="absolute bottom-0 left-0 right-0">
-        <svg viewBox="0 0 1440 60" fill="none" class="w-full">
-            <path d="M0 60V30C240 10 480 0 720 10C960 20 1200 40 1440 30V60H0Z" fill="#f9fafb" />
-        </svg>
-    </div>
-</div>
-{% endblock %}
-
+{% extends "frontend/base.html" %}
+{% block title %}{{ product.master_product.name }} · {{ shop.name }}{% endblock %}
+{% block meta_description %}{{ product.master_product.short_description|default:product.master_product.description|truncatechars:155 }}{% endblock %}
+{% block app_title %}{{ shop.name }}{% endblock %}
+{% block body_class %}{% if not product.is_out_of_stock %}has-actionbar{% endif %}{% endblock %}
 {% block content %}
-<div class="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden -mt-6 relative z-10">
-    <div class="grid lg:grid-cols-2 gap-0">
-        <!-- Product Images -->
-        <div class="p-6 lg:p-10 bg-gradient-to-br from-gray-50 to-white">
-            <div class="relative mb-4">
-                <div class="aspect-square bg-white rounded-2xl overflow-hidden shadow-lg border border-gray-100">
-                    {% if product.master_product.image %}
-                    <img src="{{ product.master_product.image.url }}" alt="{{ product.master_product.name }}"
-                        id="main-image" class="w-full h-full object-contain p-4">
-                    {% else %}
-                    <div class="w-full h-full flex items-center justify-center bg-gray-50"><i
-                            class="fas fa-image text-6xl text-gray-200"></i></div>
-                    {% endif %}
-                </div>
-                {% if product.discount_percentage > 0 %}
-                <div
-                    class="absolute top-4 left-4 w-16 h-16 bg-gradient-to-br from-red-500 to-pink-600 rounded-full flex items-center justify-center shadow-lg">
-                    <div class="text-center text-white"><span class="block text-lg font-black">{{ product.discount_percentage|floatformat:0 }}%</span><span class="text-[10px]">ছাড়</span></div>
-                </div>
-                {% endif %}
-                {% if product.is_featured %}<span
-                    class="absolute top-4 right-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs px-3 py-1.5 rounded-full font-semibold shadow-lg"><i
-                        class="fas fa-crown mr-1"></i>ফিচারড</span>{% endif %}
-            </div>
-        </div>
+{% with mp=product.master_product %}
+<nav class="steps" aria-label="Breadcrumb">
+  <a href="{% url 'frontend:home' %}">Home</a><i class="fa-solid fa-chevron-right" style="font-size:9px"></i>
+  <a href="{% url 'frontend:category' mp.category.slug %}">{{ mp.category.name }}</a><i class="fa-solid fa-chevron-right" style="font-size:9px"></i>
+  <b>{{ mp.name|truncatechars:40 }}</b>
+</nav>
 
-        <!-- Product Info -->
-        <div class="p-6 lg:p-10 flex flex-col">
-            <!-- Shop Badge -->
-            <a href="{% url 'frontend:shop_detail' shop.slug %}"
-                class="inline-flex items-center gap-2 bg-primary-50 text-primary-700 px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-100 transition w-fit mb-4">
-                <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center overflow-hidden">
-                    {% if shop.logo %}<img src="{{ shop.logo.url }}" class="w-full h-full object-cover">{% else %}<i class="fas fa-store text-xs text-primary-500"></i>{% endif %}
-                </div>
-                {{ shop.name }}
-                {% if shop.is_verified %}<i class="fas fa-check-circle text-blue-500 ml-1"></i>{% endif %}
-            </a>
-
-            <!-- Category -->
-            <div class="flex items-center gap-2 mb-3">
-                <span class="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full">{{ product.master_product.category.name }}</span>
-                {% if product.master_product.brand %}<span class="text-xs text-gray-500">{{ product.master_product.brand }}</span>{% endif %}
-            </div>
-
-            <!-- Product Name -->
-            <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-4 leading-tight">{{ product.master_product.name }}</h1>
-
-            <!-- Rating -->
-            <div class="flex items-center gap-3 mb-4">
-                <div class="flex text-amber-400"><i class="fas fa-star"></i><i class="fas fa-star"></i><i
-                        class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i></div>
-                <span class="text-sm text-gray-500">4.5 ({{ product.master_product.total_reviews }} রিভিউ)</span>
-                <span class="text-gray-300">|</span>
-                <span class="text-sm text-gray-500">{{ product.master_product.total_shops_selling }} দোকানে আছে</span>
-            </div>
-
-            <!-- Price Section -->
-            <div class="bg-gradient-to-r from-primary-50 via-emerald-50 to-teal-50 rounded-2xl p-6 mb-6">
-                <div class="flex items-end gap-4 flex-wrap">
-                    <span class="text-4xl lg:text-5xl font-black text-primary-600 price-animate">৳{{ product.final_price }}</span>
-                    {% if product.is_on_sale %}
-                    <span class="text-xl text-gray-400 line-through">৳{{ product.selling_price }}</span>
-                    <span class="bg-gradient-to-r from-red-500 to-pink-500 text-white text-sm px-3 py-1.5 rounded-full font-bold shadow-lg animate-pulse flex items-center gap-1">
-                        <i class="fas fa-tag"></i>সেভ ৳{{ product.savings|floatformat:0 }}
-                    </span>
-                    {% endif %}
-                </div>
-                <p class="text-xs text-gray-500 mt-2"><i class="fas fa-info-circle mr-1"></i>সব দাম ভ্যাট সহ</p>
-            </div>
-
-            <!-- Stock Status -->
-            <div class="flex items-center gap-4 mb-6">
-                {% if product.stock > 10 %}
-                <div class="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl">
-                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                    <span class="font-medium">স্টকে আছে</span>
-                    <span class="text-sm opacity-70">({{ product.stock }}টি)</span>
-                </div>
-                {% elif product.stock > 0 %}
-                <div class="flex items-center gap-2 bg-orange-50 text-orange-700 px-4 py-2 rounded-xl">
-                    <span class="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></span>
-                    <span class="font-medium">মাত্র {{ product.stock }}টি বাকি!</span>
-                </div>
-                {% else %}
-                <div class="flex items-center gap-2 bg-red-50 text-red-700 px-4 py-2 rounded-xl">
-                    <span class="w-2 h-2 bg-red-500 rounded-full"></span>
-                    <span class="font-medium">স্টক আউট</span>
-                </div>
-                {% endif %}
-                <span class="text-sm text-gray-500"><i class="fas fa-truck mr-1 text-primary-500"></i>১-২ ঘণ্টায়
-                    ডেলিভারি</span>
-            </div>
-
-            <!-- Quantity & Add to Cart -->
-            <div class="flex flex-col sm:flex-row gap-4 mb-6">
-                <div class="flex items-center bg-gray-100 rounded-xl overflow-hidden">
-                    <button type="button" onclick="decreaseQty()"
-                        class="w-12 h-14 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition text-lg font-bold">−</button>
-                    <input type="number" id="quantity" value="1" min="1" max="{{ product.stock }}"
-                        class="w-20 text-center bg-transparent py-3 font-bold text-xl focus:outline-none">
-                    <button type="button" onclick="increaseQty()"
-                        class="w-12 h-14 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition text-lg font-bold">+</button>
-                </div>
-                <button onclick="addToCartWithQty()" {% if product.stock == 0 %}disabled{% endif %}
-                    class="flex-1 py-4 bg-gradient-to-r from-primary-500 to-emerald-500 hover:from-primary-600 hover:to-emerald-600 text-white rounded-xl font-bold transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group">
-                    <i class="fas fa-cart-plus text-lg group-hover:animate-bounce"></i> কার্টে যোগ করুন
-                </button>
-                <button onclick="toggleWishlist({{ product.id }})"
-                    class="w-14 h-14 bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-500 rounded-xl transition flex items-center justify-center">
-                    <i class="far fa-heart text-xl"></i>
-                </button>
-            </div>
-            
-            <!-- Share Buttons -->
-            <div class="flex items-center gap-3 mb-6">
-                <span class="text-sm text-gray-500">শেয়ার করুন:</span>
-                <button onclick="shareProduct('facebook')" class="w-9 h-9 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition flex items-center justify-center">
-                    <i class="fab fa-facebook-f"></i>
-                </button>
-                <button onclick="shareProduct('whatsapp')" class="w-9 h-9 bg-green-100 text-green-600 rounded-lg hover:bg-green-600 hover:text-white transition flex items-center justify-center">
-                    <i class="fab fa-whatsapp"></i>
-                </button>
-                <button onclick="shareProduct('copy')" class="w-9 h-9 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-600 hover:text-white transition flex items-center justify-center">
-                    <i class="fas fa-link"></i>
-                </button>
-            </div>
-
-            <!-- Quick Actions -->
-            <div class="grid grid-cols-3 gap-3 mb-6">
-                <div class="flex items-center gap-2 p-3 bg-gray-50 rounded-xl">
-                    <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center"><i
-                            class="fas fa-shield-alt text-emerald-600 text-sm"></i></div><span
-                        class="text-xs text-gray-600">১০০% অরিজিনাল</span>
-                </div>
-                <div class="flex items-center gap-2 p-3 bg-gray-50 rounded-xl">
-                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center"><i
-                            class="fas fa-undo text-blue-600 text-sm"></i></div><span class="text-xs text-gray-600">সহজ
-                        রিটার্ন</span>
-                </div>
-                <div class="flex items-center gap-2 p-3 bg-gray-50 rounded-xl">
-                    <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center"><i
-                            class="fas fa-headset text-orange-600 text-sm"></i></div><span
-                        class="text-xs text-gray-600">২৪/৭ সাপোর্ট</span>
-                </div>
-            </div>
-
-            <!-- Shop Info -->
-            <div class="border-t border-gray-100 pt-6 mt-auto">
-                <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i
-                        class="fas fa-store text-primary-500"></i>বিক্রেতার তথ্য</h3>
-                <div
-                    class="flex items-center gap-4 bg-gradient-to-r from-gray-50 to-white rounded-xl p-4 border border-gray-100">
-                    <div
-                        class="w-14 h-14 rounded-xl bg-white shadow flex items-center justify-center overflow-hidden border border-gray-100">
-                        {% if shop.logo %}<img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">{% else %}<i class="fas fa-store text-xl text-primary-500"></i>{% endif %}
-                    </div>
-                    <div class="flex-1">
-                        <p class="font-bold text-gray-800">{{ shop.name }}{% if shop.is_verified %}<i class="fas fa-check-circle text-blue-500 ml-1 text-sm"></i>{% endif %}</p>
-                        <p class="text-sm text-gray-500"><i class="fas fa-map-marker-alt mr-1 text-primary-500"></i>{{ shop.moholla.name }}</p>
-                    </div>
-                    <a href="{% url 'frontend:shop_detail' shop.slug %}"
-                        class="px-4 py-2 bg-primary-50 text-primary-700 rounded-lg hover:bg-primary-100 transition font-medium text-sm">দোকান
-                        দেখুন</a>
-                </div>
-            </div>
-        </div>
+<section class="pd">
+  <div class="pd-media">
+    {% if product.is_on_sale %}<span class="p-badge">{{ product.discount_percentage|floatformat:0 }}% OFF</span>{% endif %}
+    {% if product.product_image %}<img src="{{ product.product_image }}" alt="{{ mp.name }}">{% else %}<i class="fa-solid fa-basket-shopping ph"></i>{% endif %}
+  </div>
+  <div class="pd-info">
+    <div class="pd-head">
+      <div class="pd-row">
+        <a class="pd-shop" href="{% url 'frontend:shop_detail' shop.slug %}">
+          <span class="pd-shop-logo">{% if shop.logo %}<img src="{{ shop.logo.url }}" alt="">{% else %}<i class="fa-solid fa-store"></i>{% endif %}</span>
+          <b>{{ shop.name }}</b>{% if shop.is_verified %}<i class="fa-solid fa-circle-check" title="Verified shop"></i>{% endif %}<i class="fa-solid fa-chevron-right go"></i>
+        </a>
+        {% if product.is_out_of_stock %}<span class="st out">Out of stock</span>{% elif product.is_low_stock %}<span class="st low">Only {{ product.stock|floatformat:"-3" }} left</span>{% else %}<span class="st ok"><i class="fa-solid fa-circle"></i>In stock</span>{% endif %}
+      </div>
+      <h1>{{ mp.name }}</h1>
+      <p class="pd-sub">
+        <span>{% if mp.sale_mode == 'weight' %}Sold by weight · {{ mp.qty_step|floatformat:'-3' }} kg steps{% else %}{{ mp.weight|default:"Per piece" }}{% endif %}</span>
+        {% if mp.brand %}<span>{{ mp.brand }}</span>{% endif %}
+        <a href="{% url 'frontend:category' mp.category.slug %}">{{ mp.category.name }}</a>
+      </p>
     </div>
-</div>
 
-
-<!-- Product Details Tabs -->
-<div class="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
-    <div class="flex border-b border-gray-100">
-        <button onclick="showTab('description')" id="tab-description"
-            class="flex-1 py-4 text-sm font-medium text-primary-600 border-b-2 border-primary-500 bg-primary-50/50">বিবরণ</button>
-        <button onclick="showTab('specs')" id="tab-specs"
-            class="flex-1 py-4 text-sm font-medium text-gray-500 hover:text-gray-700 transition">স্পেসিফিকেশন</button>
-        <button onclick="showTab('reviews')" id="tab-reviews"
-            class="flex-1 py-4 text-sm font-medium text-gray-500 hover:text-gray-700 transition">রিভিউ</button>
+    <div class="pd-box">
+      <div class="pd-price">
+        <b>৳{{ product.final_price|floatformat:"-2" }}{% if mp.sale_mode == 'weight' %}<small>/kg</small>{% endif %}</b>
+        {% if product.is_on_sale %}<s>৳{{ product.selling_price|floatformat:"-2" }}</s><span class="save">−{{ product.discount_percentage|floatformat:0 }}%</span>{% endif %}
+      </div>
+      {% if not product.is_out_of_stock %}
+      <div class="pd-buy">
+        <div class="qty lg">
+          <button type="button" data-step="-1" aria-label="Less"><i class="fa-solid fa-minus"></i></button>
+          <input id="pd-qty" type="number" inputmode="decimal" value="{{ mp.min_order_qty|floatformat:'-3' }}" min="{{ mp.min_order_qty|floatformat:'-3' }}" step="{{ mp.qty_step|floatformat:'-3' }}" aria-label="Quantity{% if mp.sale_mode == 'weight' %} in kg{% endif %}">
+          <button type="button" data-step="1" aria-label="More"><i class="fa-solid fa-plus"></i></button>
+        </div>
+        <button type="button" class="btn btn-primary pd-add" data-add="{{ product.id }}" data-qty-from="#pd-qty"><i class="fa-solid fa-basket-shopping"></i>Add to cart</button>
+      </div>
+      {% endif %}
+      <ul class="pd-del">
+        <li><i class="fa-solid fa-truck-fast"></i><span><b>Fast delivery</b><small>{{ shop.moholla.name }}</small></span></li>
+        <li><i class="fa-solid fa-money-bill-wave"></i><span><b>Cash on delivery</b><small>bKash / Nagad</small></span></li>
+        <li><i class="fa-solid fa-shield-halved"></i><span><b>Verified</b><small>Checked shop</small></span></li>
+      </ul>
     </div>
-    <div class="p-6">
-        <div id="content-description">
-            <h3 class="font-bold text-gray-800 mb-3">পণ্যের বিবরণ</h3>
-            <div class="prose prose-sm text-gray-600">{{ product.master_product.description|linebreaks }}</div>
-            {% if product.master_product.features %}<h4 class="font-bold text-gray-800 mt-4 mb-2">বৈশিষ্ট্য</h4>
-            <div class="text-gray-600 text-sm">{{ product.master_product.features|linebreaks }}</div>{% endif %}
-        </div>
-        <div id="content-specs" class="hidden">
-            <h3 class="font-bold text-gray-800 mb-3">স্পেসিফিকেশন</h3>
-            <div class="grid grid-cols-2 gap-4">
-                {% if product.master_product.brand %}<div class="bg-gray-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500">ব্র্যান্ড</p>
-                    <p class="font-medium text-gray-800">{{ product.master_product.brand }}</p>
-                </div>{% endif %}
-                {% if product.master_product.weight %}<div class="bg-gray-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500">ওজন</p>
-                    <p class="font-medium text-gray-800">{{ product.master_product.weight }}</p>
-                </div>{% endif %}
-                {% if product.master_product.dimensions %}<div class="bg-gray-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500">মাপ</p>
-                    <p class="font-medium text-gray-800">{{ product.master_product.dimensions }}</p>
-                </div>{% endif %}
-                <div class="bg-gray-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500">SKU</p>
-                    <p class="font-medium text-gray-800">{{ product.master_product.sku }}</p>
-                </div>
-                <div class="bg-gray-50 p-3 rounded-lg">
-                    <p class="text-xs text-gray-500">ক্যাটাগরি</p>
-                    <p class="font-medium text-gray-800">{{ product.master_product.category.name }}</p>
-                </div>
-            </div>
-        </div>
-        <div id="content-reviews" class="hidden">
-            <h3 class="font-bold text-gray-800 mb-4">কাস্টমার রিভিউ</h3>
-            
-            <!-- Rating Summary -->
-            <div class="flex flex-col md:flex-row gap-6 mb-6 p-4 bg-gray-50 rounded-xl">
-                <div class="text-center md:border-r md:pr-6 border-gray-200">
-                    <div class="text-5xl font-black text-primary-600">{{ product.master_product.average_rating|floatformat:1 }}</div>
-                    <div class="flex justify-center text-amber-400 my-2">
-                        {% for i in "12345" %}
-                        <i class="fas fa-star{% if forloop.counter > product.master_product.average_rating %}-o text-gray-300{% endif %}"></i>
-                        {% endfor %}
-                    </div>
-                    <p class="text-sm text-gray-500">{{ product.master_product.total_reviews }} রিভিউ</p>
-                </div>
-                <div class="flex-1">
-                    {% for i in "54321" %}
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="text-sm text-gray-600 w-8">{{ i }}★</span>
-                        <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div class="h-full bg-amber-400 rounded-full" style="width: {% widthratio forloop.counter 5 100 %}%"></div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            
-            {% if product.master_product.master_reviews.exists %}
-            <div class="space-y-4">
-                {% for review in product.master_product.master_reviews.all|slice:":5" %}
-                <div class="border border-gray-100 rounded-xl p-4">
-                    <div class="flex items-start justify-between mb-2">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
-                                <span class="text-primary-600 font-bold">{{ review.user.first_name|slice:":1"|upper }}{{ review.user.last_name|slice:":1"|upper }}</span>
-                            </div>
-                            <div>
-                                <p class="font-medium text-gray-800">{{ review.user.get_full_name|default:review.user.email }}</p>
-                                <div class="flex items-center gap-2">
-                                    <div class="flex text-amber-400 text-sm">
-                                        {% for i in "12345" %}
-                                        <i class="fas fa-star{% if forloop.counter > review.rating %} text-gray-300{% endif %}"></i>
-                                        {% endfor %}
-                                    </div>
-                                    {% if review.is_verified_purchase %}
-                                    <span class="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full"><i class="fas fa-check-circle mr-1"></i>যাচাইকৃত ক্রয়</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                        <span class="text-xs text-gray-400">{{ review.created_at|timesince }} আগে</span>
-                    </div>
-                    {% if review.title %}<h4 class="font-medium text-gray-800 mb-1">{{ review.title }}</h4>{% endif %}
-                    <p class="text-gray-600 text-sm">{{ review.comment }}</p>
-                </div>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="text-center py-8 text-gray-400">
-                <i class="fas fa-comments text-4xl mb-3"></i>
-                <p>এখনো কোনো রিভিউ নেই</p>
-                <p class="text-sm mt-2">এই পণ্যটি কিনে প্রথম রিভিউ দিন!</p>
-            </div>
-            {% endif %}
-        </div>
+
+    {% if mp.description or mp.features %}
+    <div class="pd-about">
+      <div class="seg pd-tabs" role="tablist">
+        {% if mp.description %}<button type="button" role="tab" data-tab="pd-desc">Description</button>{% endif %}
+        {% if mp.features %}<button type="button" role="tab" data-tab="pd-feat">Features</button>{% endif %}
+      </div>
+      {% if mp.description %}
+      <div class="pd-panel" id="pd-desc" role="tabpanel">
+        <div class="prose clamp">{{ mp.description }}</div>
+        <button type="button" class="more-btn" data-more hidden>Read more <i class="fa-solid fa-chevron-down"></i></button>
+      </div>
+      {% endif %}
+      {% if mp.features %}<div class="pd-panel" id="pd-feat" role="tabpanel"><div class="prose">{{ mp.features }}</div></div>{% endif %}
     </div>
-</div>
+    {% endif %}
+  </div>
+</section>
 
-
-<!-- Other Shops Comparison -->
 {% if other_shops %}
-<div class="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
-    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-100">
-        <h2 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-balance-scale text-blue-600"></i>অন্যান্য দোকানে দাম তুলনা</h2>
-    </div>
-    <div class="divide-y divide-gray-100">
-        {% for other in other_shops %}
-        <div class="flex items-center justify-between p-4 hover:bg-gray-50 transition">
-            <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center overflow-hidden">
-                    {% if other.shop.logo %}
-                    <img src="{{ other.shop.logo.url }}" class="w-full h-full object-cover">
-                    {% else %}
-                    <i class="fas fa-store text-gray-400"></i>
-                    {% endif %}
-                </div>
-                <div>
-                    <p class="font-medium text-gray-800">{{ other.shop.name }}</p>
-                    <p class="text-sm text-gray-500">{{ other.shop.moholla.name }}</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-4">
-                <div class="text-right">
-                    <span class="text-xl font-bold text-primary-600">৳{{ other.final_price }}</span>
-                    {% if other.final_price < product.final_price %}
-                    <span class="block text-xs text-emerald-600">সস্তা!</span>
-                    {% endif %}
-                </div>
-                <button onclick="addToCart({{ other.id }})" class="px-4 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 transition font-medium text-sm">
-                    <i class="fas fa-cart-plus mr-1"></i>যোগ করুন
-                </button>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-</div>
+<section class="section">
+  <div class="section-head"><div><div class="eyebrow">Compare prices</div><h2>Also sold nearby</h2><p>Same product from other verified shops.</p></div></div>
+  <div class="list offers">
+    {% for o in other_shops %}
+      <div class="offer-row">
+        <span class="cat-thumb">{% if o.shop.logo %}<img src="{{ o.shop.logo.url }}" alt="">{% else %}<i class="fa-solid fa-store"></i>{% endif %}</span>
+        <div style="flex:1"><a href="{% url 'frontend:product_detail' o.shop.slug mp.slug %}"><b>{{ o.shop.name }}</b></a>{% if forloop.first and o.final_price < product.final_price %} <span class="pill amber">Best price</span>{% endif %}<div class="muted" style="font-size:13px">{{ o.shop.moholla.name }}</div></div>
+        <b style="font-size:16px;color:var(--g-700)">৳ {{ o.final_price|floatformat:"-2" }}</b>
+        {% if not o.is_out_of_stock %}<button type="button" class="btn btn-primary btn-sm" data-add="{{ o.id }}" data-qty="{{ mp.min_order_qty|floatformat:'-3' }}"><i class="fa-solid fa-cart-plus"></i>Add</button>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
 
-<!-- Related Products -->
+
 {% if related_products %}
-<div class="mt-8">
-    <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-th-large text-orange-500"></i>সম্পর্কিত পণ্য</h2>
-        <a href="{% url 'frontend:shop_detail' shop.slug %}" class="text-sm text-primary-600 hover:text-primary-700 font-medium">সব দেখুন <i class="fas fa-arrow-right ml-1"></i></a>
-    </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {% for item in related_products %}
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden group hover:shadow-xl hover:-translate-y-1 transition-all">
-            <a href="{% url 'frontend:product_detail' shop.slug item.master_product.slug %}">
-                <div class="relative aspect-square bg-gray-50 overflow-hidden">
-                    {% if item.master_product.image %}
-                    <img src="{{ item.master_product.image.url }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
-                    {% else %}
-                    <div class="w-full h-full flex items-center justify-center"><i class="fas fa-image text-3xl text-gray-200"></i></div>
-                    {% endif %}
-                    {% if item.discount_percentage > 0 %}
-                    <span class="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold">{{ item.discount_percentage|floatformat:0 }}%</span>
-                    {% endif %}
-                </div>
-                <div class="p-4">
-                    <h3 class="font-medium text-gray-800 text-sm line-clamp-2 mb-2 group-hover:text-primary-600 transition">{{ item.master_product.name }}</h3>
-                    <div class="flex items-center justify-between">
-                        <span class="text-primary-600 font-bold">৳{{ item.final_price }}</span>
-                        <button onclick="event.preventDefault(); addToCart({{ item.id }})" class="w-8 h-8 bg-primary-100 text-primary-600 rounded-lg hover:bg-primary-500 hover:text-white transition flex items-center justify-center">
-                            <i class="fas fa-cart-plus text-sm"></i>
-                        </button>
-                    </div>
-                </div>
-            </a>
-        </div>
-        {% endfor %}
-    </div>
-</div>
+<section class="section">
+  <div class="section-head"><div><div class="eyebrow">You may also like</div><h2>More from {{ shop.name }}</h2><p>Similar products in {{ mp.category.name }}.</p></div><a class="link-more" href="{% url 'frontend:shop_detail' shop.slug %}">See all <i class="fa-solid fa-arrow-right"></i></a></div>
+  <div class="grid g-products">{% for p in related_products %}{% include "frontend/includes/product_card.html" %}{% endfor %}</div>
+</section>
 {% endif %}
+{% endwith %}
 {% endblock %}
-
-
 {% block extra_js %}
 <script>
-    const PRODUCT_ID = {{ product.id }};
-    const MAX_STOCK = {{ product.stock }};
-    
-    // Get CSRF Token (fallback if not available from base)
-    function getCSRFToken() {
-        // First try from cookie
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, 10) === 'csrftoken=') {
-                    cookieValue = decodeURIComponent(cookie.substring(10));
-                    break;
-                }
-            }
-        }
-        // Fallback to hidden input by ID
-        if (!cookieValue) {
-            const hiddenInput = document.getElementById('csrf-token');
-            if (hiddenInput) cookieValue = hiddenInput.value;
-        }
-        // Fallback to hidden input by name
-        if (!cookieValue) {
-            const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
-            if (csrfInput) cookieValue = csrfInput.value;
-        }
-        return cookieValue;
-    }
-    
-    // Quantity Controls
-    function decreaseQty() {
-        const input = document.getElementById('quantity');
-        if (parseInt(input.value) > 1) input.value = parseInt(input.value) - 1;
-    }
-    function increaseQty() {
-        const input = document.getElementById('quantity');
-        const max = MAX_STOCK || 999;
-        if (parseInt(input.value) < max) input.value = parseInt(input.value) + 1;
-    }
-
-    // Add to Cart with Quantity
-    async function addToCartWithQty() {
-        const qty = parseInt(document.getElementById('quantity').value) || 1;
-        await addToCart(PRODUCT_ID, qty);
-    }
-
-    // Wishlist Toggle
-    function toggleWishlist(productId) { 
-        const btn = event.currentTarget;
-        const icon = btn.querySelector('i');
-        if (icon.classList.contains('far')) {
-            icon.classList.remove('far');
-            icon.classList.add('fas', 'text-red-500');
-            btn.classList.add('bg-red-50');
-            showToast('ফেভারিটে যোগ হয়েছে', 'success');
-        } else {
-            icon.classList.remove('fas', 'text-red-500');
-            icon.classList.add('far');
-            btn.classList.remove('bg-red-50');
-            showToast('ফেভারিট থেকে সরানো হয়েছে', 'success');
-        }
-    }
-
-    // Tab Switching
-    function showTab(tab) {
-        ['description', 'specs', 'reviews'].forEach(t => {
-            document.getElementById('tab-' + t).classList.remove('text-primary-600', 'border-b-2', 'border-primary-500', 'bg-primary-50/50');
-            document.getElementById('tab-' + t).classList.add('text-gray-500');
-            document.getElementById('content-' + t).classList.add('hidden');
-        });
-        document.getElementById('tab-' + tab).classList.add('text-primary-600', 'border-b-2', 'border-primary-500', 'bg-primary-50/50');
-        document.getElementById('tab-' + tab).classList.remove('text-gray-500');
-        document.getElementById('content-' + tab).classList.remove('hidden');
-    }
-
-    // Toast Notification
-    function showToast(message, type = 'success') {
-        const toast = document.createElement('div');
-        toast.className = `fixed bottom-4 right-4 px-5 py-3 rounded-xl shadow-2xl z-50 flex items-center gap-2 text-sm font-medium transition-all transform translate-y-20 opacity-0 ${type === 'success' ? 'bg-gradient-to-r from-primary-500 to-emerald-500 text-white' : 'bg-gradient-to-r from-red-500 to-pink-500 text-white'}`;
-        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${message}`;
-        document.body.appendChild(toast);
-        setTimeout(() => toast.classList.remove('translate-y-20', 'opacity-0'), 100);
-        setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
-    }
-    
-    // Image Zoom on Hover
-    const mainImage = document.getElementById('main-image');
-    if (mainImage) {
-        mainImage.parentElement.addEventListener('mousemove', function(e) {
-            const rect = this.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width * 100;
-            const y = (e.clientY - rect.top) / rect.height * 100;
-            mainImage.style.transformOrigin = `${x}% ${y}%`;
-            mainImage.style.transform = 'scale(1.5)';
-        });
-        mainImage.parentElement.addEventListener('mouseleave', function() {
-            mainImage.style.transform = 'scale(1)';
-        });
-    }
-    
-    // Sticky Cart Bar visibility
-    const stickyBar = document.getElementById('sticky-cart-bar');
-    if (stickyBar) {
-        window.addEventListener('scroll', function() {
-            if (window.scrollY > 400) {
-                stickyBar.classList.remove('translate-y-full');
-            } else {
-                stickyBar.classList.add('translate-y-full');
-            }
-        });
-        stickyBar.classList.add('translate-y-full', 'transition-transform', 'duration-300');
-    }
-    
-    // Share functionality
-    function shareProduct(platform) {
-        const url = encodeURIComponent(window.location.href);
-        const title = encodeURIComponent('{{ product.master_product.name }}');
-        let shareUrl = '';
-        
-        switch(platform) {
-            case 'facebook':
-                shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-                break;
-            case 'whatsapp':
-                shareUrl = `https://wa.me/?text=${title}%20${url}`;
-                break;
-            case 'copy':
-                navigator.clipboard.writeText(window.location.href);
-                showToast('লিংক কপি হয়েছে', 'success');
-                return;
-        }
-        
-        if (shareUrl) {
-            window.open(shareUrl, '_blank', 'width=600,height=400');
-        }
-    }
+(() => {
+  const tabs = [...document.querySelectorAll('.pd-tabs [data-tab]')];
+  const show = (id) => tabs.forEach(t => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); document.getElementById(t.dataset.tab).hidden = !on; });
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
+  if (tabs.length) show(tabs[0].dataset.tab);
+  const clamp = document.querySelector('.prose.clamp'), more = document.querySelector('[data-more]');
+  if (clamp && more && clamp.scrollHeight > clamp.clientHeight + 4) {
+    more.hidden = false;
+    more.addEventListener('click', () => { const open = clamp.classList.toggle('open'); more.innerHTML = open ? 'Show less <i class="fa-solid fa-chevron-up"></i>' : 'Read more <i class="fa-solid fa-chevron-down"></i>'; });
+  }
+})();
 </script>
 {% endblock %}
-
-<!-- Sticky Add to Cart Bar (Mobile) -->
-<div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 lg:hidden z-40 shadow-2xl translate-y-full transition-transform duration-300" id="sticky-cart-bar">
-    <div class="flex items-center gap-3 max-w-screen-xl mx-auto">
-        <div class="flex-1">
-            <p class="text-xs text-gray-500 line-clamp-1">{{ product.master_product.name }}</p>
-            <p class="text-lg font-bold text-primary-600">৳{{ product.final_price }}</p>
-        </div>
-        <button onclick="addToCartWithQty()" {% if product.stock == 0 %}disabled{% endif %}
-            class="px-6 py-3 bg-gradient-to-r from-primary-500 to-emerald-500 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
-            <i class="fas fa-cart-plus"></i> কার্টে যোগ করুন
-        </button>
-    </div>
-</div>

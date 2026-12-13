@@ -1,0 +1,25 @@
+{% extends "rider/base.html" %}
+{% block page_title %}Deliveries{% endblock %}
+{% block page_heading %}Deliveries{% endblock %}
+{% block content %}
+<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="stat hero-stat"><div class="k"><i class="fa-solid fa-wallet"></i>Today</div><div class="v">৳ {{ today_earnings|floatformat:"-2" }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-box"></i>Delivered</div><div class="v">{{ today_deliveries }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-money-bill-wave"></i>Cash</div><div class="v">৳ {{ cod_today|floatformat:"-2" }}</div></div>
+</div>
+
+<section class="section" style="margin-top:22px">
+  <div class="section-head"><div><h2>My active deliveries</h2><p>Pick up from the shop, then deliver.</p></div></div>
+  {% for o in active_orders %}{% include "rider/_tile.html" %}{% empty %}
+    <div class="card empty" style="padding:28px 16px"><div class="ico"><i class="fa-solid fa-motorcycle"></i></div><h3>No active delivery</h3><p>Accept an order below to start.</p></div>
+  {% endfor %}
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>Available orders</h2><p>Ready for pickup in your areas.</p></div><a class="btn btn-outline btn-sm" href="{% url 'rider:home' %}"><i class="fa-solid fa-rotate"></i>Refresh</a></div>
+  {% for o in available_orders %}{% include "rider/_tile.html" %}{% empty %}
+    <div class="card empty" style="padding:28px 16px"><div class="ico"><i class="fa-solid fa-mug-hot"></i></div><h3>Nothing to pick up</h3><p>New orders show up here when shops accept them.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block extra_js %}<script>setTimeout(() => { if (document.visibilityState === 'visible') location.reload(); }, 60000);</script>{% endblock %}

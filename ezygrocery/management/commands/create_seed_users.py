@@ -84,11 +84,11 @@ class Command(BaseCommand):
 
             if spec.get('shop_name'):
                 slug = slugify(spec['shop_name']) or 'demo-shop'
+                # An owner may run several shops, so find the demo shop by its slug.
                 shop, _ = Shop.objects.get_or_create(
-                    owner=user,
+                    owner=user, slug=slug,
                     defaults={
                         'name': spec['shop_name'],
-                        'slug': slug,
                         'moholla': moholla,
                         'address': spec['shop_address'],
                         'phone': spec['shop_phone'],

@@ -1,0 +1,36 @@
+{# Invoice for `order`; used on screen and in print. #}
+<article class="invoice">
+  <header class="invoice-head">
+    <div>
+      <div class="brand" style="color:var(--g-800)"><span class="brand-mark" style="background:var(--g-50);color:var(--g-700)"><i class="fa-solid fa-basket-shopping"></i></span>{{ STORE_NAME|default:"Ezygrocery" }}</div>
+      <p class="muted" style="font-size:13px;margin-top:8px">{{ STORE_PHONE|default:"01953664967" }}{% if STORE_EMAIL %} · {{ STORE_EMAIL }}{% endif %}</p>
+    </div>
+    <div style="text-align:right">
+      <div class="eyebrow">Invoice</div>
+      <h1 style="font-size:24px;font-weight:800">#{{ order.order_number }}</h1>
+      <p class="muted" style="font-size:13px">{{ order.created_at|date:"d M Y, h:i A" }}</p>
+      <span class="status st-{{ order.status }}" style="margin-top:6px">{{ order.get_status_display }}</span>
+    </div>
+  </header>
+  <div class="form-row" style="margin:24px 0">
+    <div><div class="eyebrow" style="margin-bottom:6px">Sold by</div><b>{{ order.shop.name }}</b><p class="muted" style="font-size:13.5px">{{ order.shop.address }}<br>{{ order.shop.phone }}</p></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Deliver to</div><b>{{ order.full_name }}</b><p class="muted" style="font-size:13.5px">{{ order.address }}<br>{{ order.phone }}{% if order.moholla %} · {{ order.moholla.name }}{% endif %}</p></div>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Item</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      {% for it in order.items.all %}
+      <tr><td>{{ it.shop_product.master_product.name }}</td><td class="num">৳ {{ it.price|floatformat:"-2" }}</td><td class="num">{{ it.quantity|floatformat:"-3" }}{% if it.shop_product.master_product.sale_mode == 'weight' %} kg{% endif %}</td><td class="num">৳ {{ it.subtotal|floatformat:"-2" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div style="margin-left:auto;max-width:320px;margin-top:18px">
+    <div class="sum-row"><span>Items total</span><span>৳ {{ order.get_items_total|floatformat:"-2" }}</span></div>
+    <div class="sum-row"><span>Delivery</span><span>৳ {{ order.delivery_charge|floatformat:"-2" }}</span></div>
+    {% if order.additional_charge %}<div class="sum-row"><span>{{ order.additional_charge_reason|default:"Additional charge" }}</span><span>৳ {{ order.additional_charge|floatformat:"-2" }}</span></div>{% endif %}
+    {% if order.discount_amount %}<div class="sum-row"><span>Discount{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</span><span>− ৳ {{ order.discount_amount|floatformat:"-2" }}</span></div>{% endif %}
+    <div class="sum-row total"><span>Total</span><span>৳ {{ order.total_amount|floatformat:"-2" }}</span></div>
+    <p class="muted" style="font-size:13px;text-align:right">{{ order.get_payment_method_display }} · {{ order.get_payment_status_display }}</p>
+  </div>
+  <p class="muted" style="text-align:center;font-size:13px;margin-top:28px">Thank you for shopping with {{ STORE_NAME|default:"Ezygrocery" }}.</p>
+</article>

@@ -1,0 +1,13 @@
+{% if not is_mine and order.status == 'processing' %}
+  <form data-ajax method="post" action="{% url 'rider:accept' order.id %}" class="actionbar">{% csrf_token %}
+    <button class="btn btn-primary" type="submit" data-confirm="Accept this delivery and go to the shop?"><i class="fa-solid fa-hand"></i>Accept delivery</button>
+  </form>
+{% elif is_mine and order.status == 'processing' %}
+  <form data-ajax method="post" action="{% url 'rider:update_status' order.id %}" class="actionbar">{% csrf_token %}
+    <button class="btn btn-primary" name="status" value="shipped"><i class="fa-solid fa-box"></i>Picked up</button>
+  </form>
+{% elif is_mine and order.status == 'shipped' %}
+  <form data-ajax method="post" action="{% url 'rider:update_status' order.id %}" class="actionbar">{% csrf_token %}
+    <button class="btn btn-primary" name="status" value="delivered" data-confirm="{% if order.payment_method == 'cod' %}Cash ৳ {{ order.total_amount|floatformat:'-2' }} collected and order delivered?{% else %}Order delivered?{% endif %}"><i class="fa-solid fa-circle-check"></i>Delivered{% if order.payment_method == 'cod' %} · ৳ {{ order.total_amount|floatformat:"-2" }}{% endif %}</button>
+  </form>
+{% endif %}

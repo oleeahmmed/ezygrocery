@@ -1,0 +1,44 @@
+{% extends "rider/base.html" %}
+{% block page_title %}Order #{{ order.order_number }}{% endblock %}
+{% block page_heading %}#{{ order.order_number }}{% endblock %}
+{% block body_class %}{% if order.status == 'processing' or order.status == 'shipped' %}has-actionbar{% endif %}{% endblock %}
+{% block back %}<a class="m-back" href="{% url 'rider:home' %}" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></a>{% endblock %}
+{% block content %}
+<div class="two-col">
+  <div style="display:grid;gap:16px">
+    <section class="card card-pad" style="background:var(--grad-hero);color:#fff;border:0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill glass">{% if order.status == 'shipped' %}On the way{% else %}{{ order.get_status_display }}{% endif %}</span><span style="font-size:13px;opacity:.8">{{ order.created_at|date:"d M, h:i A" }}</span></div>
+      <div style="margin-top:14px;font-size:13px;opacity:.8">{% if order.payment_method == 'cod' and order.payment_status != 'completed' %}Collect from customer{% else %}Already paid{% endif %}</div>
+      <div style="font-size:34px;font-weight:800;letter-spacing:-.02em">৳ {{ order.total_amount|floatformat:"-2" }}</div>
+    </section>
+
+    <section>
+      <h2 style="font-size:15px;margin:0 4px 8px" class="muted">1 · PICK UP</h2>
+      <div class="list">
+        <div class="row-link"><span class="ico"><i class="fa-solid fa-store"></i></span><span class="grow"><b>{{ order.shop.name }}</b><small>{{ order.shop.address }}</small></span></div>
+        {% if order.shop.phone %}<a class="row-link" href="tel:{{ order.shop.phone }}"><span class="ico"><i class="fa-solid fa-phone"></i></span><span class="grow"><b>Call shop</b><small>{{ order.shop.phone }}</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+        {% if order.shop.latitude %}<a class="row-link" href="https://www.google.com/maps/dir/?api=1&destination={{ order.shop.latitude }},{{ order.shop.longitude }}" target="_blank" rel="noopener"><span class="ico"><i class="fa-solid fa-diamond-turn-right"></i></span><span class="grow"><b>Directions to shop</b></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+      </div>
+    </section>
+
+    <section>
+      <h2 style="font-size:15px;margin:0 4px 8px" class="muted">2 · DELIVER</h2>
+      <div class="list">
+        <div class="row-link"><span class="ico"><i class="fa-solid fa-user"></i></span><span class="grow"><b>{{ order.full_name }}</b><small style="white-space:normal">{{ order.address }}</small></span></div>
+        {% if is_mine %}<a class="row-link" href="tel:{{ order.phone }}"><span class="ico"><i class="fa-solid fa-phone"></i></span><span class="grow"><b>Call customer</b><small>{{ order.phone }}</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+        {% if order.customer_latitude %}<a class="row-link" href="https://www.google.com/maps/dir/?api=1&destination={{ order.customer_latitude }},{{ order.customer_longitude }}" target="_blank" rel="noopener"><span class="ico"><i class="fa-solid fa-diamond-turn-right"></i></span><span class="grow"><b>Directions to customer</b><small>{% if order.delivery_distance %}{{ order.delivery_distance|floatformat:1 }} km from shop{% endif %}</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+        {% if order.special_instructions %}<div class="row-link"><span class="ico" style="background:var(--amber-50);color:#b45309"><i class="fa-solid fa-note-sticky"></i></span><span class="grow"><b>Note</b><small style="white-space:normal">{{ order.special_instructions }}</small></span></div>{% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="card card-pad">
+    <h3 style="font-size:17px;margin-bottom:8px">Items ({{ items|length }})</h3>
+    {% for it in items %}<div class="sum-row"><span>{{ it.shop_product.master_product.name|truncatechars:30 }} × {{ it.quantity|floatformat:"-3" }}</span><span>৳ {{ it.subtotal|floatformat:"-2" }}</span></div>{% endfor %}
+    <div class="sum-row"><span>Delivery</span><span>৳ {{ order.delivery_charge|floatformat:"-2" }}</span></div>
+    <div class="sum-row total"><span>Total</span><span>৳ {{ order.total_amount|floatformat:"-2" }}</span></div>
+    <div class="d-only" style="margin-top:16px">{% include "rider/_actions.html" %}</div>
+  </aside>
+</div>
+<div class="m-only">{% include "rider/_actions.html" with bar=True %}</div>
+{% endblock %}

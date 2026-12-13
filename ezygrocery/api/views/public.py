@@ -1,5 +1,6 @@
 from django.utils import timezone
 from django.db.models import Prefetch, Q
+from django.db.models.functions import Length
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -12,7 +13,7 @@ from ezygrocery.models import (
 
 from ..exceptions import success_response, error_response
 from ..serializers.common import (
-    MohollaSerializer, ShopListSerializer, ShopDetailSerializer, CategorySerializer,
+    MohollaSerializer, ShopListSerializer, PublicShopDetailSerializer, CategorySerializer,
     CategoryTreeSerializer,
     MasterProductListSerializer, MasterProductDetailSerializer, PublicShopProductSerializer,
     PromotionSerializer, HeroSliderSerializer, SpecialOfferSerializer,
@@ -21,6 +22,7 @@ from ..serializers.common import (
     DeliveryEstimateCartSerializer,
 )
 from ..services.delivery_service import DeliveryService
+from ezygrocery.search_utils import product_search_q, product_rank
 
 
 class PublicReadOnlyModelViewSet(viewsets.ReadOnlyModelViewSet):
@@ -55,7 +57,7 @@ class ShopViewSet(PublicReadOnlyModelViewSet):
 
     def get_serializer_class(self):
         if self.action == 'retrieve':
-            return ShopDetailSerializer
+            return PublicShopDetailSerializer
         return ShopListSerializer
 
     @action(detail=True, methods=['get'])
@@ -66,10 +68,12 @@ class ShopViewSet(PublicReadOnlyModelViewSet):
         )
         category = request.query_params.get('category')
         if category:
-            products = products.filter(master_product__category__slug=category)
+            products = products.filter(
+                Q(master_product__category__slug=category) | Q(master_product__category__parent__slug=category)
+            )
         q = request.query_params.get('q')
         if q:
-            products = products.filter(master_product__name__icontains=q)
+            products = products.filter(product_search_q(q))
         if request.query_params.get('featured') in ('1', 'true', 'yes'):
             products = products.filter(is_featured=True)
         if request.query_params.get('on_sale') in ('1', 'true', 'yes'):
@@ -201,6 +205,9 @@ class MasterProductViewSet(PublicReadOnlyModelViewSet):
         listings = ShopProduct.objects.available().filter(
             master_product=product,
         ).select_related('shop')
+        moholla_slug = request.query_params.get('moholla_slug')
+        if moholla_slug:
+            listings = listings.filter(shop__moholla__slug=moholla_slug)
         page = self.paginate_queryset(listings)
         serializer = PublicShopProductSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
@@ -226,10 +233,22 @@ class ShopProductViewSet(PublicReadOnlyModelViewSet):
     queryset = ShopProduct.objects.select_related('shop', 'master_product')
     serializer_class = PublicShopProductSerializer
     filterset_fields = ['shop', 'is_featured']
-    search_fields = ['master_product__name']
+    # `search` is handled by product_search_q (Bangla/Banglish aware), not DRF SearchFilter.
 
     def get_queryset(self):
-        return super().get_queryset().available()
+        qs = super().get_queryset().available()
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(product_search_q(search)).annotate(rank=product_rank(search)).order_by('-rank', 'id')
+        moholla_slug = self.request.query_params.get('moholla_slug')
+        if moholla_slug:
+            qs = qs.filter(shop__moholla__slug=moholla_slug)
+        category = self.request.query_params.get('category')
+        if category:
+            qs = qs.filter(
+                Q(master_product__category__slug=category) | Q(master_product__category__parent__slug=category)
+            )
+        return qs
 
 
 class PromotionViewSet(PublicReadOnlyModelViewSet):
@@ -348,11 +367,66 @@ class SearchView(PublicAPIView):
         if not q:
             return error_response('Search query required', code='missing_query', status_code=400)
         products = MasterProduct.objects.filter(
-            Q(name__icontains=q) | Q(brand__icontains=q) | Q(sku__icontains=q),
+            product_search_q(q, prefix='') | Q(sku__icontains=q),
             is_active=True,
-        )[:20]
+        ).distinct()[:20]
         shops = Shop.objects.selling().filter(Q(name__icontains=q) | Q(address__icontains=q))[:10]
         return success_response({
             'products': MasterProductListSerializer(products, many=True).data,
             'shops': ShopListSerializer(shops, many=True).data,
+        })
+
+
+class SearchSuggestView(PublicAPIView):
+    """Autocomplete: products (cheapest listing + shop count), shops and categories for `q`.
+
+    Optional `moholla_slug` or `shop` narrows it to the customer's area / chosen shop.
+    """
+
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()[:60]
+        if len(q) < 2:
+            return success_response({'products': [], 'shops': [], 'categories': []})
+        moholla_slug = request.query_params.get('moholla_slug')
+        shop_slug = request.query_params.get('shop')
+
+        listings = ShopProduct.objects.available().filter(product_search_q(q)).select_related('master_product', 'shop')
+        shops = Shop.objects.selling().filter(Q(name__icontains=q) | Q(address__icontains=q))
+        if shop_slug:
+            listings = listings.filter(shop__slug=shop_slug)
+            shops = shops.none()
+        elif moholla_slug:
+            listings = listings.filter(shop__moholla__slug=moholla_slug)
+            shops = shops.filter(moholla__slug=moholla_slug)
+
+        # Best match first, then the shortest (most generic) name.
+        listings = listings.annotate(rank=product_rank(q), name_len=Length('master_product__name')) \
+            .order_by('-rank', 'name_len', 'master_product__name')
+
+        products = {}
+        for sp in listings[:200]:
+            mp = sp.master_product
+            row = products.get(mp.id)
+            if row is None:
+                if len(products) >= 8:
+                    continue
+                img = sp.product_image
+                if img and img.startswith('/'):
+                    img = request.build_absolute_uri(img)
+                row = products[mp.id] = {
+                    'id': sp.id, 'name': mp.name, 'name_bn': mp.name_bn, 'image': img,
+                    'price': sp.final_price, 'shop_name': sp.shop.name if shop_slug else None, 'shop_count': 0,
+                }
+            row['shop_count'] += 1
+            if sp.final_price < row['price']:
+                row['price'], row['id'] = sp.final_price, sp.id
+
+        cats = Category.objects.filter(is_active=True).filter(
+            Q(name__icontains=q) | Q(slug__icontains=q.replace(' ', '-'))
+        ).values('name', 'slug')[:4]
+        return success_response({
+            'products': [{**p, 'price': str(p['price'])} for p in products.values()],
+            'shops': [{'name': s.name, 'slug': s.slug, 'moholla_name': s.moholla.name if s.moholla_id else ''}
+                      for s in shops.select_related('moholla')[:4]],
+            'categories': list(cats),
         })

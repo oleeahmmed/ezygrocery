@@ -1,0 +1,18 @@
+{% extends "rider/base.html" %}
+{% block page_title %}Earnings{% endblock %}
+{% block page_heading %}Earnings{% endblock %}
+{% block content %}
+<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  <div class="stat hero-stat"><div class="k"><i class="fa-solid fa-sun"></i>Today</div><div class="v">৳ {{ today_total|floatformat:"-2" }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-calendar"></i>This month</div><div class="v">৳ {{ month_total|floatformat:"-2" }}</div></div>
+  <div class="stat"><div class="k"><i class="fa-solid fa-sack-dollar"></i>All time</div><div class="v">৳ {{ all_total|floatformat:"-2" }}</div></div>
+</div>
+<section class="section" style="margin-top:22px">
+  <div class="section-head"><div><h2>Recent payouts</h2></div></div>
+  <div class="list">
+    {% for e in earnings %}
+      <div class="row-link"><span class="ico"><i class="fa-solid fa-motorcycle"></i></span><span class="grow"><b>{% if e.order %}#{{ e.order.order_number }}{% else %}Incentive{% endif %}</b><small>{{ e.date|date:"d M Y" }} · base ৳{{ e.base_payout|floatformat:"-2" }}{% if e.distance_bonus %} + distance ৳{{ e.distance_bonus|floatformat:"-2" }}{% endif %}{% if e.incentive %} + bonus ৳{{ e.incentive|floatformat:"-2" }}{% endif %}</small></span><b style="color:var(--g-700)">৳ {{ e.total|floatformat:"-2" }}</b></div>
+    {% empty %}<div class="empty"><div class="ico"><i class="fa-solid fa-wallet"></i></div><h3>No earnings yet</h3><p>Each delivery adds a payout here.</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

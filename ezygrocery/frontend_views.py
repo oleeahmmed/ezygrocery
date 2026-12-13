@@ -1,6 +1,7 @@
 """
 Frontend Views for EzyGrocery
 """
+from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_POST
@@ -14,7 +15,7 @@ import re
 from .models import (
     Moholla, Shop, Category, MasterProduct, ShopProduct, 
     HeroSlider, Promotion, SpecialOffer, StoreSettings,
-    Cart, CartItem, Customer, SearchQuery
+    Cart, CartItem, Customer, SearchQuery, Rider
 )
 from .qty_utils import normalize_quantity, quantity_exceeds_stock, to_decimal, product_qty_context
 
@@ -66,6 +67,11 @@ def home(request):
     featured_products = ShopProduct.objects.available().filter(
         is_active=True, is_featured=True
     ).select_related('shop', 'master_product', 'master_product__category')[:12]
+    if not featured_products:
+        # Nothing flagged featured yet: show the newest products instead of an empty section.
+        featured_products = ShopProduct.objects.available().filter(is_active=True).select_related(
+            'shop', 'master_product', 'master_product__category'
+        ).order_by('-created_at')[:12]
     
     # Get default shop products for logged-in users
     default_shop_products = None
@@ -180,6 +186,8 @@ def shop_detail(request, slug):
     if search_query:
         products = products.filter(master_product__name__icontains=search_query)
     
+    products = Paginator(products, 48).get_page(request.GET.get('page'))
+
     # Get other shops in same moholla
     related_shops = Shop.objects.selling().filter(
         moholla=shop.moholla, is_active=True
@@ -213,6 +221,7 @@ def category_products(request, slug):
     if selected_moholla:
         products = products.filter(shop__moholla__slug=selected_moholla)
     
+    products = Paginator(products, 48).get_page(request.GET.get('page'))
     context = {
         'category': category,
         'products': products,
@@ -300,7 +309,7 @@ def cart_view(request):
     cart = get_or_create_cart(request)
     cart_items = cart.items.select_related(
         'shop_product', 'shop_product__shop', 'shop_product__master_product'
-    ).all()
+    ).order_by('shop_product__shop__name', 'id')
     
     parent_categories = Category.objects.filter(parent__isnull=True, is_active=True).prefetch_related('children').order_by('serial', 'name')
     mohollas = Moholla.objects.filter(is_active=True).order_by('serial', 'name')
@@ -734,6 +743,11 @@ def login_view(request):
                     next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
                 ):
                     return redirect(next_url)
+                # Each role lands in its own app.
+                if Rider.objects.filter(user=user, is_active=True).exists():
+                    return redirect('rider:home')
+                if Shop.objects.filter(owner=user, is_active=True).exists():
+                    return redirect('shop:dashboard')
                 return redirect('frontend:home')
             else:
                 messages.error(request, 'আপনার একাউন্ট নিষ্ক্রিয়')
@@ -862,7 +876,7 @@ def checkout_view(request):
     cart_items = cart.items.select_related(
         'shop_product', 'shop_product__shop', 'shop_product__master_product',
         'shop_product__shop__moholla', 'shop_product__master_product__category'
-    ).all()
+    ).order_by('shop_product__shop__name', 'id')
     
     if not cart_items:
         return redirect('frontend:cart')
@@ -940,6 +954,7 @@ def checkout_view(request):
                 'address': address,
                 'special_instructions': special_instructions,
                 'payment_method': payment_method,
+                'coupon_code': request.POST.get('coupon_code', '').strip(),
                 'latitude': float(customer_latitude) if customer_latitude else None,
                 'longitude': float(customer_longitude) if customer_longitude else None,
                 'moholla_id': int(moholla_id) if moholla_id else None,
@@ -998,7 +1013,7 @@ def my_orders_view(request):
     if not request.user.is_authenticated:
         return redirect('frontend:login')
     
-    orders = Order.objects.filter(user=request.user).order_by('-created_at')
+    orders = Order.objects.filter(user=request.user).select_related('shop').prefetch_related('items').order_by('-created_at')
     
     # Pagination
     paginator = Paginator(orders, 10)  # 10 orders per page
@@ -1194,3 +1209,30 @@ def load_more_shop_products(request):
             'success': False,
             'error': str(e)
         }, status=500)
+
+
+def web_manifest(request):
+    """PWA manifest so the site installs to the home screen and opens like a native app."""
+    from django.templatetags.static import static
+    name = StoreSettings.get_settings().store_name or 'Ezygrocery'
+    data = {
+        'name': name,
+        'short_name': name[:12],
+        'start_url': '/',
+        'scope': '/',
+        'display': 'standalone',
+        'orientation': 'portrait',
+        'background_color': '#f2f4f3',
+        'theme_color': '#047857',
+        'icons': [
+            {'src': static('ezy/icon-192.png'), 'sizes': '192x192', 'type': 'image/png'},
+            {'src': static('ezy/icon-512.png'), 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any maskable'},
+            {'src': static('ezy/icon.svg'), 'sizes': 'any', 'type': 'image/svg+xml'},
+        ],
+        'shortcuts': [
+            {'name': 'My orders', 'url': '/my-orders/'},
+            {'name': 'Shop dashboard', 'url': '/shop-dashboard/'},
+            {'name': 'Rider', 'url': '/rider/'},
+        ],
+    }
+    return JsonResponse(data, content_type='application/manifest+json')

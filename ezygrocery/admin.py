@@ -1259,7 +1259,7 @@ class MasterProductAdmin(ModelAdmin):
     form = MasterProductAdminForm
     list_display = ['display_image', 'name', 'sku', 'category', 'brand', 'sale_mode', 'mrp', 'total_shops', 'price_range', 'is_active']
     list_filter = ['category', 'brand', 'sale_mode', 'is_active', 'created_at']
-    search_fields = ['name', 'sku', 'barcode', 'brand']
+    search_fields = ['name', 'name_bn', 'sku', 'barcode', 'brand']
     prepopulated_fields = {'slug': ('name',)}
     list_editable = ['is_active']
     readonly_fields = ['created_at', 'updated_at']
@@ -1280,8 +1280,8 @@ class MasterProductAdmin(ModelAdmin):
     fieldsets = (
         ('মূল তথ্য', {
             'fields': (
-                ('name', 'slug', 'sku'),
-                ('barcode', 'category', 'is_active'),
+                ('name', 'name_bn', 'slug'),
+                ('sku', 'barcode', 'category', 'is_active'),
                 ('brand', 'model_number', 'mrp'),
                 ('image', 'image_2', 'image_3'),
                 ('short_description',),

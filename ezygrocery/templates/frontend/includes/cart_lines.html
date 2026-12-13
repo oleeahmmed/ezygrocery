@@ -1,0 +1,31 @@
+{# Cart lines grouped by shop. Expects `cart_items` ordered by shop; `editable`. #}
+{% regroup cart_items by shop_product.shop as groups %}
+{% for g in groups %}
+<div class="card shop-group" style="margin-bottom:16px">
+  <div class="shop-group-head">
+    <span class="cat-thumb" style="width:38px;height:38px">{% if g.grouper.logo %}<img src="{{ g.grouper.logo.url }}" alt="">{% else %}<i class="fa-solid fa-store"></i>{% endif %}</span>
+    <div style="flex:1"><b>{{ g.grouper.name }}</b><div class="muted" style="font-size:12.5px">{{ g.grouper.moholla.name }} · {{ g.list|length }} item{{ g.list|length|pluralize }} · separate order &amp; delivery</div></div>
+    <a class="link-more" href="{% url 'frontend:shop_detail' g.grouper.slug %}" style="font-size:13px">Add more</a>
+  </div>
+  {% for item in g.list %}{% with sp=item.shop_product mp=item.shop_product.master_product %}
+  <div class="line" data-line="{{ item.id }}">
+    <a class="line-img" href="{% url 'frontend:product_detail' sp.shop.slug mp.slug %}">{% if sp.product_image %}<img src="{{ sp.product_image }}" alt="">{% else %}<i class="fa-solid fa-basket-shopping"></i>{% endif %}</a>
+    <div style="min-width:0">
+      <h4>{{ mp.name }}</h4>
+      <div class="muted" style="font-size:13px">৳ {{ sp.final_price|floatformat:"-2" }}{% if mp.sale_mode == 'weight' %} / kg{% else %} each{% endif %}</div>
+      {% if editable %}<button type="button" class="x" data-remove="{{ item.id }}"><i class="fa-regular fa-trash-can"></i> Remove</button>{% else %}<div class="muted" style="font-size:13px">Qty {{ item.quantity|floatformat:"-3" }}{% if mp.sale_mode == 'weight' %} kg{% endif %}</div>{% endif %}
+    </div>
+    <div class="right">
+      {% if editable %}
+      <div class="qty">
+        <button type="button" data-step="-1" aria-label="Less"><i class="fa-solid fa-minus"></i></button>
+        <input type="number" inputmode="decimal" value="{{ item.quantity|floatformat:'-3' }}" min="{{ mp.min_order_qty|floatformat:'-3' }}" step="{{ mp.qty_step|floatformat:'-3' }}" data-qty-item="{{ item.id }}" aria-label="Quantity">
+        <button type="button" data-step="1" aria-label="More"><i class="fa-solid fa-plus"></i></button>
+      </div>
+      {% endif %}
+      <b>৳ {{ item.total_price|floatformat:"-2" }}</b>
+    </div>
+  </div>
+  {% endwith %}{% endfor %}
+</div>
+{% endfor %}

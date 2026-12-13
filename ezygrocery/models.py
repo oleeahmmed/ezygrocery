@@ -335,6 +335,7 @@ class MasterProduct(SEOModel):
     ]
 
     name = models.CharField(max_length=200, verbose_name="পণ্যের নাম")
+    name_bn = models.CharField(max_length=200, blank=True, verbose_name="বাংলা নাম", help_text="Customers can search by this name, e.g. মিনিকেট চাল")
     slug = models.SlugField(unique=True, verbose_name="স্লাগ")
     sku = models.CharField(max_length=100, unique=True, verbose_name="SKU")
     barcode = models.CharField(max_length=100, blank=True, verbose_name="বারকোড")
@@ -2032,7 +2033,7 @@ def order_link(order, role):
         links = {
             'shop': f'/shop-dashboard/orders/{order.id}/',
             'customer': '/my-orders/',
-            'rider': '',
+            'rider': f'/rider/orders/{order.id}/',
         }
     else:
         links = {

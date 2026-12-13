@@ -1,0 +1,9 @@
+<a class="otile" href="{% url 'rider:order_detail' o.id %}">
+  <div class="top"><b><i class="fa-solid fa-store" style="color:var(--g-600)"></i> {{ o.shop.name }}</b><span class="amt">৳ {{ o.total_amount|floatformat:"-2" }}</span></div>
+  <div class="meta">
+    <span><i class="fa-solid fa-location-dot"></i> {{ o.address|truncatechars:48 }}</span>
+    {% if o.delivery_distance %}<span><i class="fa-solid fa-route"></i> {{ o.delivery_distance|floatformat:1 }} km</span>{% endif %}
+    <span>{% if o.payment_method == 'cod' %}<b style="color:#b45309">Collect cash</b>{% else %}{{ o.get_payment_method_display }}{% endif %}</span>
+  </div>
+  <div class="top" style="margin-top:8px"><span class="muted" style="font-size:12.5px">#{{ o.order_number }} · {{ o.created_at|date:"h:i A" }}</span><span class="status st-{{ o.status }}">{% if o.status == 'shipped' %}On the way{% else %}{{ o.get_status_display }}{% endif %}</span></div>
+</a>

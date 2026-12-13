@@ -1,0 +1,14 @@
+{# Shop card. Expects `s` = Shop; optional `selected`. #}
+<a class="shop-card{% if selected %} selected{% endif %}" href="{% url 'frontend:shop_detail' s.slug %}">
+  <div class="shop-cover">
+    {% if s.banner %}<img src="{{ s.banner.url }}" alt="" loading="lazy">{% endif %}
+    {% if selected %}<span class="shop-sel">Selected</span>{% endif %}
+    {% if s.is_verified %}<span class="shop-ok"><i class="fa-solid fa-circle-check"></i>Verified</span>{% endif %}
+    <span class="shop-logo">{% if s.logo %}<img src="{{ s.logo.url }}" alt="">{% else %}<i class="fa-solid fa-store"></i>{% endif %}</span>
+  </div>
+  <div class="shop-body">
+    <h3>{{ s.name }}</h3>
+    <p><i class="fa-solid fa-location-dot" style="color:var(--g-600)"></i> {{ s.moholla.name }}{% if s.address %} · {{ s.address|truncatechars:42 }}{% endif %}</p>
+    {% if s.opening_hours %}<p><i class="fa-regular fa-clock"></i> {{ s.opening_hours|truncatechars:40 }}</p>{% endif %}
+  </div>
+</a>

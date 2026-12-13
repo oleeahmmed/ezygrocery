@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "django",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "DJANGO_DEBUG=1 .venv/bin/python manage.py runserver 8765 --noreload"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd web && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm@9.15.0 dev"
+      ],
+      "port": 3000
+    }
+  ]
+}

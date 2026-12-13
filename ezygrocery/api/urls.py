@@ -10,7 +10,7 @@ from .views.public import (
     MohollaViewSet, ShopViewSet, CategoryViewSet, MasterProductViewSet,
     ShopProductViewSet,     PromotionViewSet, HeroSliderViewSet, SpecialOfferViewSet,
     BlogPostViewSet, FAQViewSet, CouponViewSet, StoreSettingsView,
-    DeliveryEstimateView, DeliveryEstimateCartView, PublicLocationDetectView, SearchView,
+    DeliveryEstimateView, DeliveryEstimateCartView, PublicLocationDetectView, SearchView, SearchSuggestView,
 )
 from .views.customer import (
     CartView, CartItemCreateView, CartItemDetailView, CartCountView, CheckoutView,
@@ -92,6 +92,7 @@ urlpatterns = [
     path('public/delivery/estimate-cart/', DeliveryEstimateCartView.as_view(), name='public-delivery-estimate-cart'),
     path('public/location/detect/', PublicLocationDetectView.as_view(), name='public-location-detect'),
     path('public/search/', SearchView.as_view(), name='public-search'),
+    path('public/search/suggest/', SearchSuggestView.as_view(), name='public-search-suggest'),
 
     path('customer/cart/', CartView.as_view(), name='customer-cart'),
     path('customer/cart/items/', CartItemCreateView.as_view(), name='customer-cart-item-create'),

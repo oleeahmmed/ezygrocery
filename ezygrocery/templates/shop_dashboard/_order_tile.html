@@ -1,0 +1,5 @@
+<a class="otile" href="{% url 'shop:order_detail' o.id %}">
+  <div class="top"><b>#{{ o.order_number }}</b><span class="status st-{{ o.status }}">{{ o.get_status_display }}</span></div>
+  <div class="top" style="margin-top:8px"><span style="font-weight:600">{{ o.full_name }}</span><span class="amt">৳ {{ o.total_amount|floatformat:"-2" }}</span></div>
+  <div class="meta"><span><i class="fa-regular fa-clock"></i> {{ o.created_at|date:"d M, h:i A" }}</span><span><i class="fa-solid fa-phone"></i> {{ o.phone }}</span><span>{{ o.get_payment_method_display }}</span></div>
+</a>

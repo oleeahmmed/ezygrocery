@@ -1,451 +1,125 @@
 {% extends "frontend/base.html" %}
-{% load static %}
-
-{% block title %}হোম - {{ store_settings.store_name|default:"EzyGrocery" }}{% endblock %}
-
 {% block content %}
-<!-- Clean Simple Design - No Hero -->
-<div class="max-w-screen-2xl mx-auto px-4 py-6">
-    
-    <!-- Page Title -->
-    <div class="mb-6">
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">আপনার এলাকা বেছে নিন</h1>
-        <p class="text-gray-600">কোন এলাকায় কিনতে চান?</p>
-    </div>
 
-    <!-- Mohollas Grid with Pin Button -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 mb-8">
-        {% for moholla in mohollas %}
-        <div class="bg-white rounded-xl border-2 {% if default_moholla == moholla.slug %}border-primary-500 bg-primary-50{% else %}border-gray-200 hover:border-primary-300{% endif %} p-4 transition-all">
-            <div class="flex items-start justify-between mb-3">
-                <div class="w-12 h-12 bg-gradient-to-br from-primary-500 to-emerald-500 rounded-xl flex items-center justify-center shadow-md">
-                    <i class="fas fa-map-marker-alt text-white text-xl"></i>
-                </div>
-                <!-- Pin Button -->
-                <button onclick="pinMoholla('{{ moholla.slug }}', '{{ moholla.name }}')" 
-                        class="pin-btn {% if default_moholla == moholla.slug %}text-yellow-500{% else %}text-gray-300 hover:text-yellow-500{% endif %} transition"
-                        data-slug="{{ moholla.slug }}">
-                    <i class="fas fa-thumbtack text-xl"></i>
-                </button>
-            </div>
-            <a href="?moholla={{ moholla.slug }}" class="block">
-                <h3 class="font-bold text-gray-800 text-base mb-1 hover:text-primary-600 transition">{{ moholla.name }}</h3>
-                <p class="text-sm text-gray-600">{{ moholla.shops.count }} দোকান</p>
-            </a>
-        </div>
-        {% endfor %}
+{% if search_query or selected_category %}
+  <div class="section-head" style="margin-top:4px">
+    <div>
+      <div class="eyebrow">{% if search_query %}Search results{% else %}Category{% endif %}</div>
+      <h2>{% if search_query %}“{{ search_query }}”{% else %}{{ selected_category }}{% endif %}</h2>
+      <p>{{ featured_products|length }} product{{ featured_products|length|pluralize }} from verified shops</p>
     </div>
+    <a class="link-more" href="{% url 'frontend:home' %}"><i class="fa-solid fa-arrow-left"></i> Back to home</a>
+  </div>
+  {% if featured_products %}
+    <div class="grid g-products">{% for p in featured_products %}{% include "frontend/includes/product_card.html" with show_shop=True %}{% endfor %}</div>
+  {% else %}
+    <div class="card empty"><div class="ico"><i class="fa-solid fa-magnifying-glass"></i></div><h3>No products found</h3><p>Try another word, e.g. chal, tel, dim.</p><a class="btn btn-primary" href="{% url 'frontend:home' %}">Browse all</a></div>
+  {% endif %}
+{% else %}
 
-    <!-- Selected Moholla Shops -->
-    {% if selected_moholla %}
-    <div class="mb-8">
-        <div class="flex items-center justify-between mb-6">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-gradient-to-br from-primary-500 to-emerald-500 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-store text-white"></i>
-                </div>
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-800">{{ selected_moholla }} এর দোকান</h2>
-                    <p class="text-sm text-gray-600">{{ shops.count }} টি দোকান</p>
-                </div>
-            </div>
-            <a href="{% url 'frontend:home' %}" 
-               class="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition">
-                <i class="fas fa-times"></i>
-                <span>ফিল্টার মুছুন</span>
-            </a>
-        </div>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {% for shop in shops %}
-            <a href="{% url 'frontend:shop_detail' shop.slug %}" 
-               class="group bg-white rounded-xl border border-gray-200 p-4 hover:shadow-lg hover:border-primary-300 transition-all">
-                <div class="flex items-center gap-3 mb-3">
-                    <div class="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0 group-hover:scale-110 transition-transform">
-                        {% if shop.logo %}
-                        <img src="{{ shop.logo.url }}" alt="{{ shop.name }}" class="w-full h-full object-cover">
-                        {% else %}
-                        <i class="fas fa-store text-2xl text-gray-400"></i>
-                        {% endif %}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h3 class="font-bold text-gray-800 truncate group-hover:text-primary-600 transition">{{ shop.name }}</h3>
-                        <p class="text-xs text-gray-500">{{ shop.total_products }} পণ্য</p>
-                    </div>
-                    <i class="fas fa-chevron-right text-gray-300 group-hover:text-primary-500 transition"></i>
-                </div>
-                {% if shop.is_verified %}
-                <span class="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full">
-                    <i class="fas fa-check-circle"></i> যাচাইকৃত
-                </span>
-                {% endif %}
-            </a>
-            {% empty %}
-            <div class="col-span-full text-center py-12 bg-gray-50 rounded-xl">
-                <i class="fas fa-store text-5xl text-gray-300 mb-3"></i>
-                <p class="text-gray-500">এই এলাকায় কোনো দোকান নেই</p>
-            </div>
-            {% endfor %}
-        </div>
+<nav class="hscroll m-only" aria-label="Categories" style="margin:0 -14px 16px;padding:2px 14px">
+  {% for cat in rail_categories %}
+    <a class="m-cat" href="{% url 'frontend:category' cat.slug %}"><span class="rail-ico">{% if cat.image %}<img src="{{ cat.image.url }}" alt="" loading="lazy">{% elif cat.image_url %}<img src="{{ cat.image_url }}" alt="" loading="lazy">{% else %}<i class="fa-solid {{ cat.icon|default:'fa-basket-shopping' }}"></i>{% endif %}</span>{{ cat.name }}</a>
+  {% endfor %}
+</nav>
+<section class="hero-grid">
+  {% with slide=sliders.0 %}
+  <div class="hero">
+    {% if slide %}<div class="hero-img" style="background-image:url('{{ slide.image.url }}')"></div>{% endif %}
+    <div style="position:relative;z-index:1">
+      <span class="pill glass"><i class="fa-solid fa-leaf"></i>{{ STORE_NAME|default:"Ezygrocery" }}</span>
+      <h1>{% if slide %}{{ slide.title }}{% else %}{{ STORE_NAME|default:"Ezygrocery" }}{% endif %}</h1>
+      <p>{% if slide.subtitle %}{{ slide.subtitle }}{% else %}ezygrocery.com your best home delivery shop store{% endif %}</p>
     </div>
-    {% endif %}
-
-    <!-- Categories -->
-    <div class="mb-8">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6">ক্যাটাগরি</h2>
-        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
-            {% for category in parent_categories %}
-            <a href="?category={{ category.slug }}" 
-               class="group bg-white rounded-xl p-4 text-center hover:shadow-lg transition-all border-2 {% if selected_category == category.slug %}border-primary-500 bg-primary-50{% else %}border-gray-200 hover:border-primary-300{% endif %}">
-                <div class="w-14 h-14 mx-auto mb-2 rounded-xl bg-gradient-to-br from-primary-100 to-emerald-100 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    {% if category.icon %}
-                    <i class="fas {{ category.icon }} text-xl text-primary-600"></i>
-                    {% else %}
-                    <span class="text-2xl">📦</span>
-                    {% endif %}
-                </div>
-                <p class="text-sm font-medium text-gray-700 group-hover:text-primary-600">{{ category.name }}</p>
-            </a>
-            {% endfor %}
-        </div>
+    <div class="actions">
+      <a class="btn btn-light" href="{% if slide.button_link %}{{ slide.button_link }}{% else %}#popular{% endif %}">{% if slide %}{{ slide.button_text }}{% else %}Start shopping{% endif %} <i class="fa-solid fa-arrow-right"></i></a>
+      <a class="btn btn-ghost" href="#categories">Browse categories</a>
     </div>
-
-    <!-- Default Shop Products (if user has default shop) -->
-    {% if default_shop_products %}
-    <div class="mb-12">
-        <div class="flex items-center justify-between mb-6">
-            <div>
-                <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                    <i class="fas fa-heart text-red-500"></i>
-                    আপনার পছন্দের দোকান থেকে
-                </h2>
-                <p class="text-sm text-gray-600 mt-1">
-                    <i class="fas fa-store text-primary-600 mr-1"></i>
-                    {{ default_shop.name }} - {{ default_shop.moholla.name }}
-                </p>
-            </div>
-            <a href="{% url 'frontend:shop_detail' default_shop.slug %}" 
-               class="px-4 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition flex items-center gap-2">
-                <span>সব দেখুন</span>
-                <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
-        
-        <div id="default-shop-products" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {% for item in default_shop_products %}
-            <div class="group bg-white rounded-xl overflow-hidden hover:shadow-lg transition-all border border-gray-200">
-                <a href="{% url 'frontend:product_detail' item.shop.slug item.master_product.slug %}" class="block">
-                    <div class="relative aspect-square bg-gray-50 overflow-hidden">
-                        {% if item.master_product.image %}
-                        <img src="{{ item.master_product.image.url }}" 
-                             alt="{{ item.master_product.name }}" 
-                             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
-                        {% else %}
-                        <div class="w-full h-full flex items-center justify-center">
-                            <i class="fas fa-image text-4xl text-gray-300"></i>
-                        </div>
-                        {% endif %}
-                        
-                        {% if item.discount_percentage > 0 %}
-                        <div class="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-lg">
-                            {{ item.discount_percentage|floatformat:0 }}% ছাড়
-                        </div>
-                        {% endif %}
-                        
-                        {% if item.is_out_of_stock %}
-                        <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                            <span class="bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold">স্টক শেষ</span>
-                        </div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="p-3">
-                        <p class="text-xs text-gray-500 mb-1 truncate">
-                            <i class="fas fa-tag mr-1"></i>{{ item.master_product.category.name }}
-                        </p>
-                        <h3 class="text-sm font-medium text-gray-800 line-clamp-2 mb-2 h-10 group-hover:text-primary-600 transition">
-                            {{ item.master_product.name }}
-                        </h3>
-                        
-                        <div class="flex items-center gap-2 mb-3">
-                            <span class="text-base font-bold text-primary-600">৳{{ item.final_price }}</span>
-                            {% if item.is_on_sale %}
-                            <span class="text-xs text-gray-400 line-through">৳{{ item.selling_price }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </a>
-                
-                <div class="px-3 pb-3">
-                    {% if not item.is_out_of_stock %}
-                    <!-- Quantity Selector -->
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="flex items-center bg-gray-100 rounded-lg overflow-hidden flex-1">
-                            <button type="button" onclick="decreaseQty('qty-{{ item.id }}')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition">
-                                <i class="fas fa-minus text-xs"></i>
-                            </button>
-                            <input type="number" id="qty-{{ item.id }}" value="1" min="1" max="{{ item.stock }}" class="w-12 text-center bg-transparent text-sm font-bold focus:outline-none">
-                            <button type="button" onclick="increaseQty('qty-{{ item.id }}', {{ item.stock }})" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition">
-                                <i class="fas fa-plus text-xs"></i>
-                            </button>
-                        </div>
-                        <button onclick="addToCartWithQty({{ item.id }}, 'qty-{{ item.id }}')" class="flex-1 py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-xs font-medium transition">
-                            <i class="fas fa-cart-plus"></i>
-                        </button>
-                    </div>
-                    {% else %}
-                    <button disabled class="w-full py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed">
-                        <i class="fas fa-times mr-1"></i> স্টক নেই
-                    </button>
-                    {% endif %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        
-        <!-- Load More Button -->
-        <div class="text-center mt-6" id="load-more-container">
-            <button onclick="loadMoreProducts()" 
-                    id="load-more-btn"
-                    class="px-6 py-3 bg-white border-2 border-primary-500 text-primary-600 hover:bg-primary-50 rounded-lg font-medium transition inline-flex items-center gap-2">
-                <i class="fas fa-plus-circle"></i>
-                <span>আরও দেখুন</span>
-            </button>
-        </div>
+  </div>
+  {% endwith %}
+  <div class="side-stack">
+    <div class="side-card">
+      <div class="eyebrow">Moholla shops</div>
+      <h3>Shop from stores near you</h3>
+      <p>Pick your area and browse verified local grocers.</p>
+      <a class="btn btn-primary btn-sm" href="#shops">Find shops</a>
     </div>
-    {% endif %}
-
-    <!-- Featured Products -->
-    <div class="mb-8">
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="text-2xl font-bold text-gray-800">
-                {% if selected_category %}{{ selected_category }}{% else %}জনপ্রিয় পণ্য{% endif %}
-            </h2>
-            <span class="text-sm text-gray-500">{{ featured_products.count }} পণ্য</span>
-        </div>
-        
-        {% if featured_products %}
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {% for item in featured_products %}
-            <div class="group bg-white rounded-xl overflow-hidden hover:shadow-lg transition-all border border-gray-200">
-                <a href="{% url 'frontend:product_detail' item.shop.slug item.master_product.slug %}" class="block">
-                    <div class="relative aspect-square bg-gray-50 overflow-hidden">
-                        {% if item.master_product.image %}
-                        <img src="{{ item.master_product.image.url }}" 
-                             alt="{{ item.master_product.name }}" 
-                             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
-                        {% else %}
-                        <div class="w-full h-full flex items-center justify-center">
-                            <i class="fas fa-image text-4xl text-gray-300"></i>
-                        </div>
-                        {% endif %}
-                        
-                        {% if item.discount_percentage > 0 %}
-                        <div class="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-lg">
-                            {{ item.discount_percentage|floatformat:0 }}% ছাড়
-                        </div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="p-3">
-                        <p class="text-xs text-primary-600 mb-1 truncate">
-                            <i class="fas fa-store mr-1"></i>{{ item.shop.name }}
-                        </p>
-                        <h3 class="text-sm font-medium text-gray-800 line-clamp-2 mb-2 h-10 group-hover:text-primary-600 transition">
-                            {{ item.master_product.name }}
-                        </h3>
-                        
-                        <div class="flex items-center gap-2 mb-3">
-                            <span class="text-base font-bold text-primary-600">৳{{ item.final_price }}</span>
-                            {% if item.is_on_sale %}
-                            <span class="text-xs text-gray-400 line-through">৳{{ item.selling_price }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </a>
-                
-                <div class="px-3 pb-3">
-                    <button onclick="addToCart({{ item.id }})" 
-                            class="w-full py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition">
-                        <i class="fas fa-cart-plus mr-1"></i> কার্টে যোগ করুন
-                    </button>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="text-center py-16 bg-gray-50 rounded-xl">
-            <i class="fas fa-box-open text-5xl text-gray-300 mb-3"></i>
-            <p class="text-gray-500">কোনো পণ্য পাওয়া যায়নি</p>
-        </div>
-        {% endif %}
+    <div class="side-card warm">
+      <div class="eyebrow amber">Today's picks</div>
+      <h3>Popular products</h3>
+      <p>Best sellers from shops in your delivery zone.</p>
+      <a class="btn btn-primary btn-sm" href="#popular">Explore deals</a>
     </div>
-
+  </div>
+</section>
+<div class="trust">
+  <div><i class="fa-solid fa-truck-fast"></i><span><b>Fast delivery</b><small>From shops in your moholla</small></span></div>
+  <div><i class="fa-solid fa-shield-halved"></i><span><b>Verified shops</b><small>Every store is checked</small></span></div>
+  <div><i class="fa-solid fa-leaf"></i><span><b>Fresh daily</b><small>Picked the same day</small></span></div>
+  <div><i class="fa-solid fa-money-bill-wave"></i><span><b>Cash on delivery</b><small>Pay when it arrives</small></span></div>
 </div>
+
+<section class="section" id="categories">
+  <div class="section-head center"><div><div class="eyebrow">Browse departments</div><h2>Featured Categories</h2><p>Choose your necessary products from these featured categories.</p></div></div>
+  <div class="grid g-cats">
+    {% for cat in parent_categories %}
+      <a class="cat-card" href="{% url 'frontend:category' cat.slug %}">
+        <span class="cat-thumb">{% if cat.image %}<img src="{{ cat.image.url }}" alt="" loading="lazy">{% elif cat.image_url %}<img src="{{ cat.image_url }}" alt="" loading="lazy">{% else %}<i class="fa-solid {{ cat.icon|default:'fa-basket-shopping' }}"></i>{% endif %}</span>
+        <div class="cat-txt">
+          <h3>{{ cat.name }}</h3>
+          {% with kids=cat.children.all %}
+            {% if kids %}<small class="cat-count">{{ kids|length }} type{{ kids|length|pluralize }}</small>{% endif %}
+            <ul>{% for sub in kids|slice:":4" %}<li>{{ sub.name }}</li>{% endfor %}</ul>
+            {% if kids|length > 4 %}<div class="more">+{{ kids|length|add:"-4" }} more</div>{% endif %}
+          {% endwith %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section" id="shops">
+    <div class="section-head">
+      <div><div class="eyebrow">Local stores near you</div><h2>Choose your shop</h2>
+        <p>{% if pinned_moholla_name %}Verified shops in <b>{{ pinned_moholla_name }}</b>{% else %}Pick your moholla to see the shops that deliver to you{% endif %}</p></div>
+      <button type="button" class="btn btn-outline btn-sm" data-open="moholla-modal"><i class="fa-solid fa-location-dot"></i>{% if pinned_moholla_name %}Change area{% else %}Choose area{% endif %}</button>
+    </div>
+    {% if shops %}
+      <div class="grid g-shops">{% for s in shops|slice:":8" %}{% include "frontend/includes/shop_card.html" with selected=False %}{% endfor %}</div>
+      {% if shops|length > 8 and pinned_moholla_slug %}<div style="text-align:center;margin-top:18px"><a class="link-more" href="{% url 'frontend:area' pinned_moholla_slug %}">View all {{ shops|length }} shops <i class="fa-solid fa-arrow-right"></i></a></div>{% endif %}
+    {% else %}
+      <div class="card empty"><div class="ico"><i class="fa-solid fa-store"></i></div><h3>No shops in this area yet</h3><p>Try another moholla.</p><button class="btn btn-primary" data-open="moholla-modal">Choose area</button></div>
+    {% endif %}
+</section>
+
+{% if default_shop %}
+<section class="section">
+  <a class="shop-strip" href="{% url 'frontend:shop_detail' default_shop.slug %}">
+    <span class="shop-strip-ico">{% if default_shop.logo %}<img src="{{ default_shop.logo.url }}" alt="">{% else %}<i class="fa-solid fa-store"></i>{% endif %}</span>
+    <span class="grow"><small>Shopping from</small><b>{{ default_shop.name }}</b></span>
+    <span class="shop-strip-go">Visit shop <i class="fa-solid fa-arrow-right"></i></span>
+  </a>
+  {% if default_shop_products %}
+    <div class="section-head" style="margin-top:28px"><div><div class="eyebrow">Just arrived</div><h2>New in {{ default_shop.name }}</h2><p>Latest products from your shop.</p></div><a class="link-more" href="{% url 'frontend:shop_detail' default_shop.slug %}">See all <i class="fa-solid fa-arrow-right"></i></a></div>
+    <div class="grid g-products">{% for p in default_shop_products %}{% include "frontend/includes/product_card.html" %}{% endfor %}</div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="section" id="popular">
+  <div class="section-head"><div><div class="eyebrow">Trending now</div><h2>Popular for daily shopping</h2><p>Hand-picked from verified shops near you.</p></div></div>
+  {% if featured_products %}
+    <div class="grid g-products">{% for p in featured_products %}{% include "frontend/includes/product_card.html" with show_shop=True %}{% endfor %}</div>
+  {% else %}
+    <div class="card empty"><div class="ico"><i class="fa-solid fa-star"></i></div><h3>No featured products yet</h3><p>Open a shop to see everything it sells.</p><a class="btn btn-primary" href="#shops">Browse shops</a></div>
+  {% endif %}
+</section>
+
+{% if popular_searches %}
+<section class="section">
+  <div class="chips popular"><span class="muted"><i class="fa-solid fa-arrow-trend-up"></i> Popular searches</span>
+    {% for s in popular_searches %}<a class="chip" href="?q={{ s.query|urlencode }}">{{ s.query }}</a>{% endfor %}</div>
+</section>
+{% endif %}
+{% endif %}
 {% endblock %}
-
-{% block extra_js %}
-<script>
-    // Pin Moholla Function
-    async function pinMoholla(slug, name) {
-        try {
-            const response = await fetch('{% url "frontend:set_default_moholla" %}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken
-                },
-                body: JSON.stringify({ moholla_slug: slug })
-            });
-            
-            const data = await response.json();
-            
-            if (data.success) {
-                // Update all pin buttons
-                document.querySelectorAll('.pin-btn').forEach(btn => {
-                    btn.classList.remove('text-yellow-500');
-                    btn.classList.add('text-gray-300');
-                });
-                
-                // Highlight selected pin
-                const selectedBtn = document.querySelector(`.pin-btn[data-slug="${slug}"]`);
-                if (selectedBtn) {
-                    selectedBtn.classList.remove('text-gray-300');
-                    selectedBtn.classList.add('text-yellow-500');
-                }
-                
-                showToast(data.message, 'success');
-                
-                // Reload page to update header
-                setTimeout(() => {
-                    location.reload();
-                }, 1000);
-            } else {
-                showToast(data.message, 'error');
-            }
-        } catch (error) {
-            showToast('কিছু সমস্যা হয়েছে', 'error');
-        }
-    }
-    
-    // Load More Products from Default Shop
-    let currentOffset = 10; // Initial 10 products already loaded
-    let isLoading = false;
-    
-    async function loadMoreProducts() {
-        if (isLoading) return;
-        
-        const btn = document.getElementById('load-more-btn');
-        const originalHTML = btn.innerHTML;
-        
-        isLoading = true;
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> লোড হচ্ছে...';
-        
-        try {
-            const response = await fetch('{% url "frontend:ajax_load_more_shop_products" %}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrftoken
-                },
-                body: JSON.stringify({
-                    offset: currentOffset,
-                    limit: 10
-                })
-            });
-            
-            const data = await response.json();
-            
-            if (data.success && data.products.length > 0) {
-                const container = document.getElementById('default-shop-products');
-                
-                // Add new products
-                data.products.forEach(product => {
-                    const productHTML = createProductCard(product);
-                    container.insertAdjacentHTML('beforeend', productHTML);
-                });
-                
-                currentOffset += data.products.length;
-                
-                // Hide load more button if no more products
-                if (!data.has_more) {
-                    document.getElementById('load-more-container').style.display = 'none';
-                }
-            } else {
-                document.getElementById('load-more-container').style.display = 'none';
-            }
-        } catch (error) {
-            console.error('Error loading more products:', error);
-            alert('পণ্য লোড করতে সমস্যা হয়েছে');
-        } finally {
-            isLoading = false;
-            btn.disabled = false;
-            btn.innerHTML = originalHTML;
-        }
-    }
-    
-    // Create product card HTML
-    function createProductCard(product) {
-        const discountBadge = product.discount_percentage > 0 ? 
-            `<div class="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-lg">
-                ${Math.round(product.discount_percentage)}% ছাড়
-            </div>` : '';
-        
-        const stockBadge = product.is_out_of_stock ?
-            `<div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                <span class="bg-red-500 text-white px-3 py-1 rounded-lg text-sm font-bold">স্টক শেষ</span>
-            </div>` : '';
-        
-        const priceHTML = product.discount_price ?
-            `<span class="text-base font-bold text-primary-600">৳${product.final_price}</span>
-             <span class="text-xs text-gray-400 line-through">৳${product.price}</span>` :
-            `<span class="text-base font-bold text-primary-600">৳${product.final_price}</span>`;
-        
-        const buttonHTML = product.is_out_of_stock ?
-            `<button disabled class="w-full py-2 bg-gray-300 text-gray-500 rounded-lg text-sm font-medium cursor-not-allowed">
-                <i class="fas fa-times mr-1"></i> স্টক নেই
-            </button>` :
-            `<button onclick="addToCart(${product.id})" class="w-full py-2 bg-primary-500 hover:bg-primary-600 text-white rounded-lg text-sm font-medium transition">
-                <i class="fas fa-cart-plus mr-1"></i> কার্টে যোগ করুন
-            </button>`;
-        
-        const imageHTML = product.image ?
-            `<img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">` :
-            `<div class="w-full h-full flex items-center justify-center">
-                <i class="fas fa-image text-4xl text-gray-300"></i>
-            </div>`;
-        
-        return `
-            <div class="group bg-white rounded-xl overflow-hidden hover:shadow-lg transition-all border border-gray-200">
-                <a href="/shop/${product.shop_slug}/product/${product.product_slug}/" class="block">
-                    <div class="relative aspect-square bg-gray-50 overflow-hidden">
-                        ${imageHTML}
-                        ${discountBadge}
-                        ${stockBadge}
-                    </div>
-                    
-                    <div class="p-3">
-                        <p class="text-xs text-gray-500 mb-1 truncate">
-                            <i class="fas fa-tag mr-1"></i>${product.category}
-                        </p>
-                        <h3 class="text-sm font-medium text-gray-800 line-clamp-2 mb-2 h-10 group-hover:text-primary-600 transition">
-                            ${product.name}
-                        </h3>
-                        
-                        <div class="flex items-center gap-2 mb-3">
-                            ${priceHTML}
-                        </div>
-                    </div>
-                </a>
-                
-                <div class="px-3 pb-3">
-                    ${buttonHTML}
-                </div>
-            </div>
-        `;
-    }
-</script>
-{% endblock %}
-
-

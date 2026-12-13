@@ -1,6 +1,7 @@
 """
 Shop Owner Dashboard Views
 """
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -41,6 +42,7 @@ def shop_owner_required(view_func):
         # Add shop to request for easy access
         request.shop = shop
         request.owner_shops = owner_shops
+        request.shop_pending = shop.orders.filter(status='pending').count()
         return view_func(request, *args, **kwargs)
     
     return wrapper
@@ -162,6 +164,7 @@ def shop_orders(request):
         'cancelled': shop.orders.filter(status='cancelled').count(),
     }
     
+    orders = Paginator(orders, 30).get_page(request.GET.get('page'))
     context = {
         'shop': shop,
         'orders': orders,
@@ -262,6 +265,7 @@ def shop_products(request):
         stock=0
     ).count()
     
+    products = Paginator(products, 40).get_page(request.GET.get('page'))
     context = {
         'shop': shop,
         'products': products,

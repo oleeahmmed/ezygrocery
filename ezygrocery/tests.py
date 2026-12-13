@@ -71,6 +71,24 @@ class PublicAPITests(APITestBase):
         self.assertTrue(response.data['success'])
         self.assertGreaterEqual(len(response.data['data']), 1)
 
+    def test_shop_products_parent_category_includes_children(self):
+        parent = Category.objects.create(name='Food', slug='food', is_active=True)
+        self.category.parent = parent
+        self.category.save()
+        for slug in ('food', 'grocery'):
+            response = self.client.get(f'/api/v1/public/shops/test-shop/products/?category={slug}')
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual([p['id'] for p in response.data['data']], [self.shop_product.id], slug)
+
+    def test_public_shop_detail_hides_owner_data(self):
+        response = self.client.get('/api/v1/public/shops/test-shop/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.data.get('data', response.data)
+        self.assertEqual(data['name'], 'Test Shop')
+        for key in ('owner', 'owner_name', 'email', 'total_orders'):
+            self.assertNotIn(key, data)
+        self.assertNotIn('owner@test.com', str(data))
+
     def test_public_search(self):
         response = self.client.get('/api/v1/public/search/?q=rice')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -609,6 +627,19 @@ class ShopAvailabilityTests(CheckoutTestBase):
         self.assertNotIn("'shop_slug': 'shop-two'", str(products))
         self.assertEqual(self.client.get('/api/v1/public/shops/shop-two/').status_code, 404)
 
+    def test_shop_products_filtered_by_area(self):
+        other = Moholla.objects.create(name='Other', slug='other', area_code='OT01', is_active=True)
+        Shop.objects.filter(pk=self.shop2.pk).update(moholla=other)
+        here = str(self.client.get('/api/v1/public/shop-products/?moholla_slug=test-moholla&search=rice').data)
+        self.assertIn("'shop_slug': 'test-shop'", here)
+        self.assertNotIn("'shop_slug': 'shop-two'", here)
+        there = str(self.client.get('/api/v1/public/products/rice/shops/?moholla_slug=other').data)
+        self.assertIn('shop-two', there)
+        self.assertNotIn("'shop_slug': 'test-shop'", there)
+        cat = str(self.client.get('/api/v1/public/shop-products/?moholla_slug=test-moholla&category=grocery').data)
+        self.assertIn("'shop_slug': 'test-shop'", cat)
+        self.assertNotIn('Rice', str(self.client.get('/api/v1/public/shop-products/?category=nope').data))
+
     def test_m5_suspension_expires(self):
         Shop.objects.filter(pk=self.shop2.pk).update(
             suspended_until=timezone.now() - timedelta(minutes=1))
@@ -888,3 +919,98 @@ class ShopVerificationTests(CheckoutTestBase):
         c.post('/admin/ezygrocery/shop/', {'action': 'verify_shops', '_selected_action': [self.shop2.pk]})
         self.shop2.refresh_from_db()
         self.assertTrue(self.shop2.is_verified)
+
+
+class StorefrontTemplateTests(CheckoutTestBase):
+    """Every customer page renders with the redesigned templates."""
+
+    def test_customer_pages_render(self):
+        from django.test import Client
+        from ezygrocery.models import Cart, CartItem
+        cart = Cart.for_user(self.customer_user)
+        CartItem.objects.create(cart=cart, shop_product=self.shop_product, quantity=1)
+        CartItem.objects.create(cart=cart, shop_product=self.sp2, quantity=2)
+        order = self._checkout()[0]
+        CartItem.objects.create(cart=cart, shop_product=self.shop_product, quantity=1)
+
+        anon = Client()
+        for url in ['/', '/?q=a', f'/shop/{self.shop.slug}/', f'/category/{self.category.slug}/',
+                    f'/shop/{self.shop.slug}/product/{self.master_product.slug}/',
+                    f'/area/{self.moholla.slug}/', '/login/', '/register/']:
+            self.assertEqual(anon.get(url).status_code, 200, url)
+
+        c = Client()
+        c.force_login(self.customer_user)
+        for url in ['/', '/cart/', '/checkout/', f'/order/success/{order.order_number}/', '/my-orders/',
+                    f'/order/invoice/{order.order_number}/', f'/order/print/{order.order_number}/', '/profile/']:
+            resp = c.get(url)
+            self.assertEqual(resp.status_code, 200, url)
+        self.assertContains(c.get('/cart/'), 'Test Shop')
+        self.assertContains(c.get(f'/order/success/{order.order_number}/'), 'Shop Two')
+
+
+class PanelTemplateTests(CheckoutTestBase):
+    """Shop owner and rider web apps render and drive the order flow."""
+
+    def test_shop_and_rider_apps(self):
+        from django.test import Client
+        from ezygrocery.models import Cart, CartItem, Rider
+        cart = Cart.for_user(self.customer_user)
+        CartItem.objects.create(cart=cart, shop_product=self.shop_product, quantity=1)
+        order = self._checkout()[0]
+
+        shop = Client()
+        shop.force_login(self.shop_owner)
+        for url in [f'/shop-dashboard/?shop={self.shop.id}', '/shop-dashboard/orders/', f'/shop-dashboard/orders/{order.id}/',
+                    '/shop-dashboard/products/', f'/shop-dashboard/products/{self.shop_product.id}/edit/',
+                    '/shop-dashboard/profile/']:
+            self.assertEqual(shop.get(url).status_code, 200, url)
+        r = shop.post(f'/shop-dashboard/orders/{order.id}/update-status/', {'status': 'processing'})
+        self.assertEqual(r.status_code, 200)
+
+        rider = Rider.objects.get(user=self.rider_user)
+        rc = Client()
+        rc.force_login(self.rider_user)
+        home = rc.get('/rider/')
+        self.assertContains(home, order.shop.name)
+        self.assertEqual(rc.get(f'/rider/orders/{order.id}/').status_code, 200)
+        self.assertTrue(rc.post(f'/rider/orders/{order.id}/accept/').json()['success'])
+        self.assertTrue(rc.post(f'/rider/orders/{order.id}/status/', {'status': 'delivered'}).json()['success'])
+        order.refresh_from_db()
+        self.assertEqual((order.status, order.rider_id), ('delivered', rider.id))
+        for url in ['/rider/history/', '/rider/earnings/']:
+            self.assertEqual(rc.get(url).status_code, 200, url)
+        # Customers cannot open the rider app.
+        cust = Client()
+        cust.force_login(self.customer_user)
+        self.assertEqual(cust.get('/rider/').status_code, 302)
+        self.assertEqual(cust.get('/manifest.webmanifest').status_code, 200)
+
+
+class BanglaSearchTests(CheckoutTestBase):
+    def _names(self, url):
+        return [p['product_name'] for p in self.client.get(url).data['data']]
+
+    def test_bangla_banglish_english_search(self):
+        for q in ('rice', 'Rice', 'চাল', 'chal', 'chaa'):
+            self.assertIn('Rice', self._names(f'/api/v1/public/shop-products/?search={q}'), q)
+        self.assertEqual(self._names('/api/v1/public/shop-products/?search=ডিম'), [])
+        self.assertEqual(self._names('/api/v1/public/shop-products/?search=ice'), [])  # not inside "Rice"
+        self.assertIn('Rice', self._names('/api/v1/public/shops/test-shop/products/?q=চাল'))
+
+    def test_name_bn_is_searchable(self):
+        MasterProduct.objects.filter(pk=self.master_product.pk).update(name_bn='মিনিকেট চাল')
+        self.assertIn('Rice', self._names('/api/v1/public/shop-products/?search=মিনিকেট'))
+
+    def test_suggest(self):
+        ShopProduct.objects.filter(pk=self.sp2.pk).update(selling_price=Decimal('90'))
+        d = self.client.get('/api/v1/public/search/suggest/?q=চাল&moholla_slug=test-moholla').data['data']
+        self.assertEqual(len(d['products']), 1)
+        p = d['products'][0]
+        self.assertEqual((p['shop_count'], p['id'], p['price']), (2, self.sp2.id, '90.00'))
+        self.assertNotIn('cost_price', str(d))
+        self.assertEqual(self.client.get('/api/v1/public/search/suggest/?q=চ').data['data']['products'], [])
+        shops = self.client.get('/api/v1/public/search/suggest/?q=Two').data['data']['shops']
+        self.assertEqual([s['slug'] for s in shops], ['shop-two'])
+        other = self.client.get('/api/v1/public/search/suggest/?q=rice&moholla_slug=nowhere').data['data']
+        self.assertEqual(other['products'], [])

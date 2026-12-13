@@ -1,223 +1,69 @@
-{% extends 'shop_dashboard/base.html' %}
-
-{% block title %}অর্ডার #{{ order.order_number }}{% endblock %}
-
+{% extends "shop_dashboard/base.html" %}
+{% block page_title %}Order #{{ order.order_number }}{% endblock %}
+{% block page_heading %}#{{ order.order_number }}{% endblock %}
+{% block body_class %}{% if order.status != 'delivered' and order.status != 'cancelled' %}has-actionbar{% endif %}{% endblock %}
+{% block back %}<a class="m-back" href="{% url 'shop:orders' %}" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></a>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline btn-sm d-only" href="{% url 'shop:orders' %}"><i class="fa-solid fa-arrow-left"></i>Orders</a>{% endblock %}
 {% block content %}
-<!-- Back Button -->
-<div class="mb-4">
-    <a href="{% url 'shop:orders' %}" class="text-primary-600 hover:text-primary-700">
-        <i class="fas fa-arrow-left mr-2"></i>অর্ডার লিস্টে ফিরে যান
-    </a>
+<div class="two-col">
+  <div style="display:grid;gap:16px">
+    <section class="card card-pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="status st-{{ order.status }}">{{ order.get_status_display }}</span>
+        <span class="muted" style="font-size:13px">{{ order.created_at|date:"d M Y, h:i A" }}</span>
+      </div>
+      {% if order.status != 'cancelled' %}
+      <div class="timeline">
+        <div class="on"></div>
+        <div class="{% if order.status != 'pending' %}on{% endif %}"></div>
+        <div class="{% if order.status == 'shipped' or order.status == 'delivered' %}on{% endif %}"></div>
+        <div class="{% if order.status == 'delivered' %}on{% endif %}"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);font-size:12px" class="muted"><span>Placed</span><span>Accepted</span><span>On the way</span><span>Delivered</span></div>
+      {% else %}<div class="notice red" style="margin-top:12px"><i class="fa-solid fa-ban"></i>Cancelled{% if order.cancellation_reason %}: {{ order.cancellation_reason }}{% endif %}</div>{% endif %}
+    </section>
+
+    <section class="list">
+      <div class="row-link"><span class="ico"><i class="fa-solid fa-user"></i></span><span class="grow"><b>{{ order.full_name }}</b><small>{{ order.address }}</small></span></div>
+      <a class="row-link" href="tel:{{ order.phone }}"><span class="ico"><i class="fa-solid fa-phone"></i></span><span class="grow"><b>{{ order.phone }}</b><small>Tap to call</small></span><i class="fa-solid fa-chevron-right chev"></i></a>
+      {% if order.customer_latitude %}<a class="row-link" href="https://www.google.com/maps/dir/?api=1&destination={{ order.customer_latitude }},{{ order.customer_longitude }}" target="_blank" rel="noopener"><span class="ico"><i class="fa-solid fa-map-location-dot"></i></span><span class="grow"><b>Open in maps</b><small>{% if order.delivery_distance %}{{ order.delivery_distance|floatformat:1 }} km from shop{% else %}Customer GPS location{% endif %}</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+      {% if order.rider %}<div class="row-link"><span class="ico"><i class="fa-solid fa-motorcycle"></i></span><span class="grow"><b>{{ order.rider.user.get_full_name|default:"Rider" }}</b><small>{{ order.rider.phone }}</small></span></div>{% endif %}
+      {% if order.special_instructions %}<div class="row-link"><span class="ico" style="background:var(--amber-50);color:#b45309"><i class="fa-solid fa-note-sticky"></i></span><span class="grow"><b>Note</b><small style="white-space:normal">{{ order.special_instructions }}</small></span></div>{% endif %}
+    </section>
+
+    <section class="card">
+      <div class="shop-group-head"><b style="flex:1">Items ({{ order_items|length }})</b></div>
+      {% for it in order_items %}
+      <div class="line" style="grid-template-columns:56px 1fr auto">
+        <span class="line-img" style="width:56px;height:56px">{% if it.shop_product.product_image %}<img src="{{ it.shop_product.product_image }}" alt="">{% else %}<i class="fa-solid fa-basket-shopping"></i>{% endif %}</span>
+        <div><h4>{{ it.shop_product.master_product.name }}</h4><div class="muted" style="font-size:13px">৳ {{ it.price|floatformat:"-2" }} × {{ it.quantity|floatformat:"-3" }}{% if it.shop_product.master_product.sale_mode == 'weight' %} kg{% endif %}</div></div>
+        <b>৳ {{ it.subtotal|floatformat:"-2" }}</b>
+      </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  <aside class="card card-pad">
+    <h3 style="font-size:17px;margin-bottom:8px">Payment</h3>
+    <div class="sum-row"><span>Items</span><span>৳ {{ order.get_items_total|floatformat:"-2" }}</span></div>
+    <div class="sum-row"><span>Delivery</span><span>৳ {{ order.delivery_charge|floatformat:"-2" }}</span></div>
+    {% if order.discount_amount %}<div class="sum-row"><span>Discount</span><span>− ৳ {{ order.discount_amount|floatformat:"-2" }}</span></div>{% endif %}
+    <div class="sum-row total"><span>Total</span><span>৳ {{ order.total_amount|floatformat:"-2" }}</span></div>
+    <p class="muted" style="font-size:13px">{{ order.get_payment_method_display }} · {{ order.get_payment_status_display }}</p>
+
+    {% if order.status != 'delivered' and order.status != 'cancelled' %}
+    <form data-ajax method="post" action="{% url 'shop:update_order_status' order.id %}" class="d-only" style="display:grid;gap:10px;margin-top:16px">
+      {% csrf_token %}
+      {% include "shop_dashboard/_status_buttons.html" %}
+    </form>
+    {% endif %}
+  </aside>
 </div>
 
-<!-- Order Header -->
-<div class="bg-white rounded-lg shadow p-6 mb-6">
-    <div class="flex items-center justify-between mb-4">
-        <div>
-            <h1 class="text-2xl font-bold text-gray-800">অর্ডার #{{ order.order_number }}</h1>
-            <p class="text-sm text-gray-600">{{ order.created_at|date:"d M, Y h:i A" }}</p>
-        </div>
-        <span class="px-4 py-2 text-sm font-semibold rounded-full
-            {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
-            {% elif order.status == 'processing' %}bg-blue-100 text-blue-800
-            {% elif order.status == 'shipped' %}bg-purple-100 text-purple-800
-            {% elif order.status == 'delivered' %}bg-green-100 text-green-800
-            {% elif order.status == 'cancelled' %}bg-red-100 text-red-800
-            {% endif %}">
-            {{ order.get_status_display }}
-        </span>
-    </div>
-    
-    <!-- Quick Actions -->
-    <div class="flex gap-2">
-        <a href="{% url 'frontend:print_invoice' order.order_number %}" target="_blank" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-sm">
-            <i class="fas fa-print mr-2"></i>ইনভয়েস প্রিন্ট
-        </a>
-    </div>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <!-- Order Details -->
-    <div class="lg:col-span-2 space-y-6">
-        <!-- Order Items -->
-        <div class="bg-white rounded-lg shadow">
-            <div class="p-6 border-b border-gray-200">
-                <h2 class="text-xl font-bold text-gray-800">অর্ডার আইটেম</h2>
-            </div>
-            <div class="p-6">
-                <div class="space-y-4">
-                    {% for item in order_items %}
-                    <div class="flex items-center gap-4 p-4 bg-gray-50 rounded-lg">
-                        {% if item.shop_product.master_product.image %}
-                        <img src="{{ item.shop_product.master_product.image.url }}" alt="{{ item.shop_product.master_product.name }}" class="w-16 h-16 rounded object-cover">
-                        {% else %}
-                        <div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center">
-                            <i class="fas fa-image text-gray-400"></i>
-                        </div>
-                        {% endif %}
-                        <div class="flex-1">
-                            <p class="font-medium text-gray-800">{{ item.shop_product.master_product.name }}</p>
-                            <p class="text-sm text-gray-600">৳{{ item.price }} x {{ item.quantity }}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="font-bold text-gray-800">৳{{ item.subtotal }}</p>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                
-                <!-- Order Summary -->
-                <div class="mt-6 pt-6 border-t border-gray-200 space-y-2">
-                    <div class="flex justify-between text-gray-600">
-                        <span>সাবটোটাল</span>
-                        <span>৳{{ order.get_items_total }}</span>
-                    </div>
-                    <div class="flex justify-between text-gray-600">
-                        <span>ডেলিভারি চার্জ</span>
-                        <span>৳{{ order.delivery_charge }}</span>
-                    </div>
-                    {% if order.additional_charge > 0 %}
-                    <div class="flex justify-between text-gray-600">
-                        <span>অতিরিক্ত চার্জ</span>
-                        <span>৳{{ order.additional_charge }}</span>
-                    </div>
-                    {% endif %}
-                    <div class="flex justify-between text-xl font-bold text-gray-800 pt-2 border-t">
-                        <span>মোট</span>
-                        <span>৳{{ order.total_amount }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Update Status -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">অর্ডার স্ট্যাটাস আপডেট</h2>
-            <form id="statusForm" class="space-y-4">
-                {% csrf_token %}
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">স্ট্যাটাস</label>
-                    <select name="status" id="orderStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-                        <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option>
-                        <option value="processing" {% if order.status == 'processing' %}selected{% endif %}>Processing</option>
-                        <option value="shipped" {% if order.status == 'shipped' %}selected{% endif %}>Shipped</option>
-                        <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %}>Delivered</option>
-                        <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
-                    </select>
-                </div>
-                
-                <div id="cancellationReasonDiv" class="hidden">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">বাতিলের কারণ</label>
-                    <textarea name="cancellation_reason" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"></textarea>
-                </div>
-                
-                <button type="submit" class="w-full px-4 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 font-medium">
-                    <i class="fas fa-save mr-2"></i>স্ট্যাটাস আপডেট করুন
-                </button>
-            </form>
-        </div>
-    </div>
-    
-    <!-- Sidebar -->
-    <div class="space-y-6">
-        <!-- Customer Info -->
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">কাস্টমার তথ্য</h2>
-            <div class="space-y-3">
-                <div>
-                    <p class="text-sm text-gray-600">নাম</p>
-                    <p class="font-medium text-gray-800">{{ order.full_name }}</p>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-600">ফোন</p>
-                    <p class="font-medium text-gray-800">{{ order.phone }}</p>
-                </div>
-                {% if order.email %}
-                <div>
-                    <p class="text-sm text-gray-600">ইমেইল</p>
-                    <p class="font-medium text-gray-800">{{ order.email }}</p>
-                </div>
-                {% endif %}
-                <div>
-                    <p class="text-sm text-gray-600">ঠিকানা</p>
-                    <p class="font-medium text-gray-800">{{ order.address }}</p>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Delivery Info -->
-        {% if order.delivery_distance %}
-        <div class="bg-white rounded-lg shadow p-6">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">ডেলিভারি তথ্য</h2>
-            <div class="space-y-3">
-                <div>
-                    <p class="text-sm text-gray-600">দূরত্ব</p>
-                    <p class="font-medium text-gray-800">{{ order.delivery_distance }} কিমি</p>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-600">ডেলিভারি চার্জ</p>
-                    <p class="font-medium text-gray-800">৳{{ order.delivery_charge }}</p>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Special Instructions -->
-        {% if order.special_instructions %}
-        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <p class="text-sm font-medium text-yellow-800 mb-2">বিশেষ নির্দেশনা:</p>
-            <p class="text-sm text-yellow-700">{{ order.special_instructions }}</p>
-        </div>
-        {% endif %}
-    </div>
-</div>
-
-<script>
-// Show/hide cancellation reason
-document.getElementById('orderStatus').addEventListener('change', function() {
-    const reasonDiv = document.getElementById('cancellationReasonDiv');
-    if (this.value === 'cancelled') {
-        reasonDiv.classList.remove('hidden');
-    } else {
-        reasonDiv.classList.add('hidden');
-    }
-});
-
-// Submit form via AJAX
-document.getElementById('statusForm').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(this);
-    const btn = this.querySelector('button[type="submit"]');
-    const originalText = btn.innerHTML;
-    
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>আপডেট হচ্ছে...';
-    
-    try {
-        const response = await fetch('{% url "shop:update_order_status" order.id %}', {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrftoken
-            },
-            body: formData
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-            alert('অর্ডার স্ট্যাটাস আপডেট হয়েছে');
-            location.reload();
-        } else {
-            alert('Error: ' + data.error);
-        }
-    } catch (error) {
-        alert('আপডেট করতে সমস্যা হয়েছে');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalText;
-    }
-});
-</script>
-
+{% if order.status != 'delivered' and order.status != 'cancelled' %}
+<form data-ajax method="post" action="{% url 'shop:update_order_status' order.id %}" class="actionbar m-only">
+  {% csrf_token %}
+  {% include "shop_dashboard/_status_buttons.html" %}
+</form>
+{% endif %}
 {% endblock %}

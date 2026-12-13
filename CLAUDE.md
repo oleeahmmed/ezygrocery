@@ -16,7 +16,7 @@ Reply to the user in Bengali (Banglish is fine). Code, comments, commit messages
 ## Commands
 ```bash
 .venv/bin/python manage.py check
-.venv/bin/python manage.py test ezygrocery            # 67 tests, ~80s
+.venv/bin/python manage.py test ezygrocery            # 71 tests, ~90s
 .venv/bin/python manage.py test ezygrocery.tests.RiderAssignmentTests
 .venv/bin/python manage.py makemigrations --check --dry-run
 .venv/bin/python manage.py runserver
@@ -36,8 +36,10 @@ Setup if `.venv` is missing: `python3 -m venv .venv && .venv/bin/pip install -r 
 | Qty rules | `qty_utils.py` | pack vs weight (kg) sale_mode |
 | API views | `api/views/{public,customer,shop,rider,admin,auth,chat,messenger}.py` | shop scoping via `api/mixins.py` ShopContextMixin (`X-Shop-Id` header) |
 | Permissions | `api/permissions.py` | IsCustomer / IsShopOwner / IsRider / IsSuperAdmin |
-| Template site | `frontend_views.py` (1176 lines) + `templates/frontend/` | session cart; base.html is the layout |
-| Shop dashboard (templates) | `shop_views.py` + `templates/shop_dashboard/` | |
+| Template site | `frontend_views.py` + `templates/frontend/` (+ `includes/`) | styles in `static/ezy/ezy.css` (no Tailwind); base.html = layout + `EZY` JS helpers |
+| Shop dashboard (templates) | `shop_views.py` + `templates/shop_dashboard/` | extends `templates/panel/base.html` (app shell: sidebar desktop, bottom tabs mobile) |
+| Rider web app | `rider_views.py`, `rider_urls.py` (`/rider/`) + `templates/rider/` | same panel shell; status via OrderService |
+| Next.js storefront | `web/` (`app/` routes, `components/Store.js` state, `app/globals.css`) | customer flow moholla → shop → bag; `corepack pnpm dev` (no npm on this machine); see `web/README.md` |
 | Admin | `admin.py` (1712 lines), `admin_views.py` | django-unfold |
 | WebSocket | `consumers.py`, `routing.py`, `ws_auth.py` | needs ASGI; not running on Passenger |
 

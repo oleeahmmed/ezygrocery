@@ -62,6 +62,7 @@ Round 4 (2026-12-12, DB stays SQLite for now); tests: `ezygrocery.tests.Remainin
 - [x] **M15 — Minimum order applied per shop.** `DeliveryService.calculate` (`api/services/delivery_service.py:83`) checks `minimum_order_amount` against each shop's subtotal after discount, so a ৳400 cart split ৳300 + ৳100 fails. Decide: minimum per cart or per shop, and show it in the cart before checkout.
 - [x] **M16 — Admin change form bypasses the state machine.** Editing `status` directly on the Order admin page (`admin.py` OrderAdmin) skips `change_status` (no restock/coupon/payment). Make `status` read-only there and use actions, or call `change_status` in `save_model`.
 - [x] **M17 — `is_verified` and `commission_rate` unused.** Unverified shops sell normally (deliberately left as is: hiding them could empty the live catalog). Decide whether verification is required; commission is never calculated/settled per order.
+- [x] **M18 — Product search ignored the customer's area.** `/public/shop-products/` and `/public/products/<slug>/shops/` listed every area's shops. Added `moholla_slug` + `category` filters (`api/views/public.py` ShopProductViewSet); Next.js search/category/home pass the chosen area.
 
 ## 🟡 Medium
 
@@ -78,10 +79,10 @@ Round 4 (2026-12-12, DB stays SQLite for now); tests: `ezygrocery.tests.Remainin
 
 ## ⚪ Cleanup (do with the template redesign)
 
-- [ ] **K1** Delete `home_old.html`, `home_backup.html`, `checkout_old_backup.html`, `ui/`, `templates/account/*`, `templates/socialaccount/*`, `demoimport_complete.py`, `php.ini`, `cgi-bin/`, `__pycache__` at root.
+- [ ] **K1** (partly done: old/backup frontend templates and allauth `account/`, `socialaccount/` removed in the redesign) Still to delete: `ui/`, `demoimport_complete.py`, `php.ini`, `cgi-bin/`, `__pycache__` at root.
 - [x] **K2** `README.md` says Django 5.2 + Redis; requirements say Django 6. Update.
 - [x] **K3** Duplicated haversine in `frontend_views.checkout_view` — use `DeliveryService`.
-- [ ] **K4** No git repository: start one so every change is reviewable and deploys are reproducible.
+- [x] **K4** No git repository: start one so every change is reviewable and deploys are reproducible. ✅ git initialised (branch `main`).
 
 ## Suggested order
-D1 database (deferred by owner) → D9 payment gateway → D10 commission → K1 cleanup + K4 git → template redesign to match ezygrocery.com.
+D1 database (deferred by owner) → D9 payment gateway → D10 commission → K1 cleanup → template redesign done (`static/ezy/ezy.css` + `templates/frontend/`), Next.js next.

@@ -1,0 +1,9 @@
+{% if order.status == 'pending' %}
+  <button class="btn btn-outline" name="status" value="cancelled" data-confirm="Cancel this order?" style="color:var(--red)"><i class="fa-solid fa-xmark"></i>Reject</button>
+  <button class="btn btn-primary" name="status" value="processing"><i class="fa-solid fa-check"></i>Accept order</button>
+{% elif order.status == 'processing' %}
+  <button class="btn btn-outline" name="status" value="cancelled" data-confirm="Cancel this order?" style="color:var(--red)"><i class="fa-solid fa-xmark"></i>Cancel</button>
+  <button class="btn btn-primary" name="status" value="shipped"><i class="fa-solid fa-truck-fast"></i>Send out</button>
+{% elif order.status == 'shipped' %}
+  <button class="btn btn-primary" name="status" value="delivered"><i class="fa-solid fa-circle-check"></i>Mark delivered</button>
+{% endif %}

@@ -1,0 +1,22 @@
+{% extends "panel/base.html" %}
+{% block panel_name %}Rider{% endblock %}
+{% block panel_icon %}fa-motorcycle{% endblock %}
+{% block home_url %}{% url 'rider:home' %}{% endblock %}
+{% block brand %}Rider app{% endblock %}
+{% block heading %}{% block page_heading %}{% endblock %}{% endblock %}
+{% block side_nav %}
+  {% with n=request.resolver_match.url_name %}
+  <a href="{% url 'rider:home' %}" class="{% if n == 'home' or n == 'order_detail' %}on{% endif %}"><i class="fa-solid fa-route"></i>Deliveries{% if request.rider_available %}<span class="n">{{ request.rider_available }}</span>{% endif %}</a>
+  <a href="{% url 'rider:history' %}" class="{% if n == 'history' %}on{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i>History</a>
+  <a href="{% url 'rider:earnings' %}" class="{% if n == 'earnings' %}on{% endif %}"><i class="fa-solid fa-wallet"></i>Earnings</a>
+  {% endwith %}
+{% endblock %}
+{% block side_footer %}<b>{{ user.get_full_name|default:"Rider" }}</b><div class="muted"><i class="fa-solid fa-star" style="color:var(--amber)"></i> {{ request.rider.rating }} · {{ request.rider.total_deliveries }} deliveries</div>{% endblock %}
+{% block tabs %}
+  {% with n=request.resolver_match.url_name %}
+  <a href="{% url 'rider:home' %}" class="{% if n == 'home' or n == 'order_detail' %}on{% endif %}"><i class="fa-solid fa-route"></i>Deliveries{% if request.rider_available %}<span class="n">{{ request.rider_available }}</span>{% endif %}</a>
+  <a href="{% url 'rider:history' %}" class="{% if n == 'history' %}on{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i>History</a>
+  <a href="{% url 'rider:earnings' %}" class="{% if n == 'earnings' %}on{% endif %}"><i class="fa-solid fa-wallet"></i>Earnings</a>
+  <a href="{% url 'frontend:customer_profile' %}"><i class="fa-regular fa-user"></i>Account</a>
+  {% endwith %}
+{% endblock %}

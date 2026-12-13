@@ -1,264 +1,75 @@
-{% extends 'frontend/base.html' %}
-{% load static %}
-
-{% block title %}আমার প্রোফাইল - {{ block.super }}{% endblock %}
-
+{% extends "frontend/base.html" %}
+{% block title %}My profile · {{ STORE_NAME|default:"Ezygrocery" }}{% endblock %}
+{% block main_class %}wrap-narrow{% endblock %}
+{% block app_title %}Account{% endblock %}
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8">
-    <div class="container mx-auto px-4 max-w-6xl">
-        
-        <!-- Page Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">আমার প্রোফাইল</h1>
-            <p class="text-gray-600">আপনার ব্যক্তিগত তথ্য এবং পছন্দসমূহ পরিচালনা করুন</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Sidebar - Profile Summary -->
-            <div class="lg:col-span-1">
-                <div class="bg-white rounded-2xl shadow-lg p-6 sticky top-4">
-                    <!-- Avatar -->
-                    <div class="text-center mb-6">
-                        {% if customer.avatar %}
-                            <img src="{{ customer.avatar.url }}" alt="{{ user.get_full_name }}" class="w-32 h-32 rounded-full mx-auto object-cover border-4 border-primary-100 shadow-lg">
-                        {% else %}
-                            <div class="w-32 h-32 rounded-full mx-auto bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg">
-                                {{ user.first_name|first|default:user.email|first|upper }}
-                            </div>
-                        {% endif %}
-                        <h2 class="mt-4 text-xl font-bold text-gray-800">{{ user.get_full_name|default:user.email }}</h2>
-                        <p class="text-gray-500 text-sm">{{ user.email }}</p>
-                    </div>
-
-                    <!-- Stats -->
-                    <div class="space-y-3 border-t pt-4">
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">মোট অর্ডার</span>
-                            <span class="font-bold text-primary-600">{{ total_orders }}</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">সম্পন্ন অর্ডার</span>
-                            <span class="font-bold text-green-600">{{ completed_orders }}</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">মোট খরচ</span>
-                            <span class="font-bold text-gray-800">৳{{ customer.total_spent }}</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">লয়্যালটি পয়েন্ট</span>
-                            <span class="font-bold text-yellow-600">{{ customer.loyalty_points }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Quick Links -->
-                    <div class="mt-6 space-y-2">
-                        <a href="{% url 'frontend:my_orders' %}" class="block w-full text-center px-4 py-2 bg-primary-50 text-primary-600 rounded-xl hover:bg-primary-100 transition">
-                            আমার অর্ডার
-                        </a>
-                        <a href="{% url 'frontend:logout' %}" class="block w-full text-center px-4 py-2 bg-gray-100 text-gray-600 rounded-xl hover:bg-gray-200 transition">
-                            লগআউট
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Content - Profile Form -->
-            <div class="lg:col-span-2">
-                <form method="post" enctype="multipart/form-data" class="space-y-6">
-                    {% csrf_token %}
-
-                    <!-- Basic Information -->
-                    <div class="bg-white rounded-2xl shadow-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                            <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                            </svg>
-                            ব্যক্তিগত তথ্য
-                        </h3>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.phone.label }}</label>
-                                {{ form.phone }}
-                                {% if form.phone.errors %}
-                                    <p class="mt-1 text-sm text-red-600">{{ form.phone.errors.0 }}</p>
-                                {% endif %}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.alt_phone.label }}</label>
-                                {{ form.alt_phone }}
-                                {% if form.alt_phone.errors %}
-                                    <p class="mt-1 text-sm text-red-600">{{ form.alt_phone.errors.0 }}</p>
-                                {% endif %}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.gender.label }}</label>
-                                {{ form.gender }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.date_of_birth.label }}</label>
-                                {{ form.date_of_birth }}
-                            </div>
-                            
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.avatar.label }}</label>
-                                {{ form.avatar }}
-                            </div>
-                            
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.bio.label }}</label>
-                                {{ form.bio }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Location & Address -->
-                    <div class="bg-white rounded-2xl shadow-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                            <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                            ঠিকানা ও অবস্থান
-                        </h3>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.default_moholla.label }}</label>
-                                {{ form.default_moholla }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.default_shop.label }}</label>
-                                {{ form.default_shop }}
-                            </div>
-                            
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.address.label }}</label>
-                                {{ form.address }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.address_label.label }}</label>
-                                {{ form.address_label }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.city.label }}</label>
-                                {{ form.city }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.postal_code.label }}</label>
-                                {{ form.postal_code }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.latitude.label }}</label>
-                                {{ form.latitude }}
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.longitude.label }}</label>
-                                {{ form.longitude }}
-                            </div>
-                        </div>
-
-                        <!-- Get Current Location Button -->
-                        <div class="mt-4">
-                            <button type="button" id="getCurrentLocation" class="px-4 py-2 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition flex items-center">
-                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                                </svg>
-                                বর্তমান অবস্থান নিন
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Preferences -->
-                    <div class="bg-white rounded-2xl shadow-lg p-6">
-                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                            <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                            পছন্দসমূহ
-                        </h3>
-                        
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">{{ form.preferred_payment.label }}</label>
-                                {{ form.preferred_payment }}
-                            </div>
-                            
-                            <div class="space-y-3">
-                                <div class="flex items-center">
-                                    {{ form.notification_enabled }}
-                                    <label for="{{ form.notification_enabled.id_for_label }}" class="ml-2 text-sm text-gray-700">{{ form.notification_enabled.label }}</label>
-                                </div>
-                                
-                                <div class="flex items-center">
-                                    {{ form.sms_enabled }}
-                                    <label for="{{ form.sms_enabled.id_for_label }}" class="ml-2 text-sm text-gray-700">{{ form.sms_enabled.label }}</label>
-                                </div>
-                                
-                                <div class="flex items-center">
-                                    {{ form.email_enabled }}
-                                    <label for="{{ form.email_enabled.id_for_label }}" class="ml-2 text-sm text-gray-700">{{ form.email_enabled.label }}</label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Submit Button -->
-                    <div class="flex justify-end space-x-4">
-                        <a href="{% url 'frontend:home' %}" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-xl hover:bg-gray-300 transition">
-                            বাতিল
-                        </a>
-                        <button type="submit" class="px-6 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl hover:from-primary-600 hover:to-primary-700 transition shadow-lg">
-                            সংরক্ষণ করুন
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+<section class="page-hero" style="padding:28px 32px">
+  <div class="shop-hero">
+    <span class="shop-logo" style="border-radius:50%">{% if customer.avatar %}<img src="{{ customer.avatar.url }}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}</span>
+    <div style="flex:1"><h1 style="font-size:28px;margin:0">{{ user.get_full_name|default:user.email }}</h1><p>{{ user.email }}{% if customer.phone %} · {{ customer.phone }}{% endif %}</p></div>
+    <div class="row" style="margin:0">
+      <span class="pill glass"><i class="fa-solid fa-receipt"></i>{{ total_orders }} orders</span>
+      <span class="pill glass"><i class="fa-solid fa-circle-check"></i>{{ completed_orders }} delivered</span>
+      {% if customer.loyalty_points %}<span class="pill glass"><i class="fa-solid fa-star"></i>{{ customer.loyalty_points }} points</span>{% endif %}
     </div>
-</div>
+  </div>
+</section>
 
+<nav class="list m-only" style="margin-top:14px">
+  <a class="row-link" href="{% url 'frontend:my_orders' %}"><span class="ico"><i class="fa-solid fa-receipt"></i></span><span class="grow"><b>My orders</b><small>Track and view invoices</small></span><i class="fa-solid fa-chevron-right chev"></i></a>
+  <a class="row-link" href="{% url 'frontend:cart' %}"><span class="ico"><i class="fa-solid fa-cart-shopping"></i></span><span class="grow"><b>Cart</b><small>{{ cart_items_count|floatformat:"-2" }} items</small></span><i class="fa-solid fa-chevron-right chev"></i></a>
+  {% if user.shops.exists %}<a class="row-link" href="{% url 'shop:dashboard' %}"><span class="ico"><i class="fa-solid fa-shop"></i></span><span class="grow"><b>Shop dashboard</b><small>Orders, products, profile</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+  {% if user.rider_profile %}<a class="row-link" href="{% url 'rider:home' %}"><span class="ico"><i class="fa-solid fa-motorcycle"></i></span><span class="grow"><b>Rider app</b><small>Deliveries and earnings</small></span><i class="fa-solid fa-chevron-right chev"></i></a>{% endif %}
+  <form method="post" action="{% url 'frontend:logout' %}">{% csrf_token %}<button type="submit" class="row-link" style="width:100%;border:0;background:none;text-align:left"><span class="ico" style="background:var(--red-50);color:var(--red)"><i class="fa-solid fa-arrow-right-from-bracket"></i></span><span class="grow"><b>Sign out</b></span></button></form>
+</nav>
+<h2 class="m-only" style="font-size:16px;margin:22px 4px 0">Edit profile</h2>
+
+<form method="post" enctype="multipart/form-data" class="form" style="margin-top:22px">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="notice red">{{ e }}</div>{% endfor %}
+  <section class="card card-pad form">
+    <h2 style="font-size:18px">Personal info</h2>
+    <div class="form-row">{% include "frontend/includes/field.html" with f=form.phone %}{% include "frontend/includes/field.html" with f=form.alt_phone %}</div>
+    <div class="form-row">{% include "frontend/includes/field.html" with f=form.gender %}{% include "frontend/includes/field.html" with f=form.date_of_birth %}</div>
+    {% include "frontend/includes/field.html" with f=form.avatar %}
+    {% include "frontend/includes/field.html" with f=form.bio %}
+  </section>
+  <section class="card card-pad form">
+    <h2 style="font-size:18px">Delivery address</h2>
+    <div class="form-row">{% include "frontend/includes/field.html" with f=form.default_moholla %}{% include "frontend/includes/field.html" with f=form.default_shop %}</div>
+    {% include "frontend/includes/field.html" with f=form.address %}
+    <div class="form-row">{% include "frontend/includes/field.html" with f=form.address_label %}{% include "frontend/includes/field.html" with f=form.city %}</div>
+    <div class="form-row">{% include "frontend/includes/field.html" with f=form.postal_code %}{% include "frontend/includes/field.html" with f=form.preferred_payment %}</div>
+    <div class="loc-box">
+      <span class="cat-thumb" style="background:#fff"><i class="fa-solid fa-location-crosshairs"></i></span>
+      <div style="flex:1"><b>Saved location</b><div class="muted" style="font-size:13px" id="loc-status">{% if customer.latitude %}{{ customer.latitude|floatformat:5 }}, {{ customer.longitude|floatformat:5 }}{% else %}Not set — used for exact delivery fees{% endif %}</div></div>
+      <button type="button" class="btn btn-outline btn-sm" id="loc-btn"><i class="fa-solid fa-location-arrow"></i>Use my location</button>
+    </div>
+    <div hidden>{{ form.latitude }}{{ form.longitude }}</div>
+  </section>
+  <section class="card card-pad form">
+    <h2 style="font-size:18px">Notifications</h2>
+    {% include "frontend/includes/field.html" with f=form.notification_enabled %}
+    {% include "frontend/includes/field.html" with f=form.sms_enabled %}
+    {% include "frontend/includes/field.html" with f=form.email_enabled %}
+  </section>
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <a class="btn btn-outline" href="{% url 'frontend:my_orders' %}">My orders</a>
+    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i>Save changes</button>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
 <script>
-document.getElementById('getCurrentLocation').addEventListener('click', function() {
-    if (navigator.geolocation) {
-        this.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> অবস্থান নিচ্ছি...';
-        this.disabled = true;
-        
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                document.getElementById('id_latitude').value = position.coords.latitude.toFixed(7);
-                document.getElementById('id_longitude').value = position.coords.longitude.toFixed(7);
-                this.innerHTML = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> অবস্থান সংরক্ষিত';
-                this.classList.remove('bg-blue-500', 'hover:bg-blue-600');
-                this.classList.add('bg-green-500');
-                this.disabled = false;
-                
-                setTimeout(() => {
-                    this.innerHTML = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg> বর্তমান অবস্থান নিন';
-                    this.classList.remove('bg-green-500');
-                    this.classList.add('bg-blue-500', 'hover:bg-blue-600');
-                }, 2000);
-            },
-            (error) => {
-                alert('অবস্থান নিতে ব্যর্থ হয়েছে। অনুগ্রহ করে আপনার ব্রাউজারে লোকেশন পারমিশন চালু করুন।');
-                this.innerHTML = '<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg> বর্তমান অবস্থান নিন';
-                this.disabled = false;
-            }
-        );
-    } else {
-        alert('আপনার ব্রাউজার Geolocation সাপোর্ট করে না।');
-    }
+document.getElementById('loc-btn').addEventListener('click', () => {
+  const st = document.getElementById('loc-status');
+  if (!navigator.geolocation) { st.textContent = 'Location is not supported'; return; }
+  st.textContent = 'Finding your location…';
+  navigator.geolocation.getCurrentPosition(p => {
+    document.getElementById('{{ form.latitude.id_for_label }}').value = p.coords.latitude.toFixed(7);
+    document.getElementById('{{ form.longitude.id_for_label }}').value = p.coords.longitude.toFixed(7);
+    st.textContent = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5) + ' — press Save';
+  }, () => { st.textContent = 'Location permission denied'; });
 });
 </script>
 {% endblock %}
